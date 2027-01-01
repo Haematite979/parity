@@ -13,4 +13,9 @@
     color: #f1f5f9; /* slate-100 */
     font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   }
+
+  /* Auth pages copy the Spotify signup screen: Figtree stands in for Spotify Mix. */
+  .auth-shell {
+    font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  }
 }

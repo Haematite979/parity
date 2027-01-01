@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import ParityMark from "@/components/ParityMark";
+import AuthShell, { AuthField } from "@/components/AuthShell";
+import SocialAuthButtons from "@/components/SocialAuthButtons";
+
+const primaryButtonClass =
+  "flex h-12 w-full items-center justify-center rounded-full bg-[#1ed760] px-6 text-base font-bold text-black transition-colors duration-100 enabled:hover:bg-[#3be477] enabled:active:bg-[#1abc54] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,7 +28,7 @@ export default function LoginPage() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { message?: string };
-        setError(data.message ?? `Sign in failed (${res.status})`);
+        setError(data.message ?? `Log in failed (${res.status})`);
         return;
       }
       router.push("/dashboard");
@@ -34,45 +38,55 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6">
-      <div className="mb-6 flex items-center gap-2 text-teal-300">
-        <ParityMark size={22} style={{ color: "#5eead4" }} decorative />
-        <span className="text-lg font-bold text-slate-100">Parity</span>
-      </div>
-      <h1 className="mb-1 text-2xl font-bold">Log in</h1>
-      <p className="mb-8 text-sm text-slate-400">Back to the arena.</p>
-      <form onSubmit={submit} className="space-y-4">
-        <input
+    <AuthShell title="Log in to Parity">
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <AuthField
+          id="email"
+          name="email"
           type="email"
+          label="Email address"
           required
-          placeholder="you@example.com"
+          placeholder="name@domain.com"
+          autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 outline-none focus:border-sky-500"
         />
-        <input
+        <AuthField
+          id="password"
+          name="password"
           type="password"
+          label="Password"
           required
-          placeholder="Password"
+          placeholder="Your password"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 outline-none focus:border-sky-500"
         />
-        {error && <p className="text-sm text-rose-400">{error}</p>}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
-        >
-          {busy ? "Signing in…" : "Log in"}
+        {error && (
+          <p role="alert" className="text-sm text-[#f15e6c]">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className={primaryButtonClass}>
+          {busy ? "Logging in…" : "Log in"}
         </button>
       </form>
-      <p className="mt-6 text-sm text-slate-400">
-        No account?{" "}
-        <Link href="/signup" className="text-sky-400 hover:underline">
+
+      <p className="mt-4 text-center text-base text-[#b3b3b3]">or</p>
+
+      <div className="mt-4">
+        <SocialAuthButtons action="Log in" />
+      </div>
+
+      <p className="mt-10 text-center text-base text-[#b3b3b3]">
+        Need an account?{" "}
+        <Link
+          href="/signup"
+          className="rounded-sm underline decoration-1 underline-offset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
           Sign up
         </Link>
       </p>
-    </main>
+    </AuthShell>
   );
 }

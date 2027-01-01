@@ -33,6 +33,26 @@ wrangler secret put LLM_MODEL               # e.g. gpt-4o-mini
 wrangler secret put SEARCH_API_KEY          # Tavily/Brave/Serper key
 ```
 
+Optional — social sign-in (Google and Apple buttons hide nothing when unset; a
+click shows a short "not set up yet" message):
+
+```bash
+wrangler secret put GOOGLE_CLIENT_ID        # OAuth 2.0 Web client ID
+wrangler secret put GOOGLE_CLIENT_SECRET
+wrangler secret put APPLE_CLIENT_ID         # Sign in with Apple Services ID
+wrangler secret put APPLE_CLIENT_SECRET     # Sign in with Apple key JWT (up to 6 months)
+wrangler secret put APPLE_APP_BUNDLE_IDENTIFIER   # optional, native apps only
+```
+
+Register these authorized redirect URIs with each provider:
+
+- Google: `<BETTER_AUTH_URL>/api/auth/callback/google`
+- Apple: `<BETTER_AUTH_URL>/api/auth/callback/apple` (Apple requires HTTPS;
+  the Services ID domain must match the site)
+
+A provider is enabled only when its client ID and secret are both set. For
+local development, put the same values in `.dev.vars`.
+
 Set the non-secret provider vars in `wrangler.jsonc` → `"vars"`:
 `LLM_PROVIDER=openai-compatible`, `SEARCH_PROVIDER=tavily` (or brave/serper),
 `LLM_MODEL` if you prefer config over secrets.

@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import ParityMark from "@/components/ParityMark";
+import AuthShell, { AuthField } from "@/components/AuthShell";
+import SocialAuthButtons from "@/components/SocialAuthButtons";
+
+const primaryButtonClass =
+  "flex h-12 w-full items-center justify-center rounded-full bg-[#1ed760] px-6 text-base font-bold text-black transition-colors duration-100 enabled:hover:bg-[#3be477] enabled:active:bg-[#1abc54] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -35,57 +39,72 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6">
-      <div className="mb-6 flex items-center gap-2 text-teal-300">
-        <ParityMark size={22} style={{ color: "#5eead4" }} decorative />
-        <span className="text-lg font-bold text-slate-100">Parity</span>
-      </div>
-      <h1 className="mb-1 text-2xl font-bold">Create account</h1>
-      <p className="mb-8 text-sm text-slate-400">Pick a handle — the judge never sees it.</p>
-      <form onSubmit={submit} className="space-y-4">
-        <input
+    <AuthShell title="Sign up to start debating">
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <AuthField
+          id="username"
+          name="username"
+          label="Username"
           required
           minLength={3}
           maxLength={24}
           pattern="[a-z0-9_]+"
           title="3-24 characters: a-z, 0-9, underscore"
-          placeholder="username (a-z, 0-9, _)"
+          placeholder="3–24 letters, numbers, underscores"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           value={username}
           onChange={(e) => setUsername(e.target.value.toLowerCase())}
-          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 outline-none focus:border-sky-500"
         />
-        <input
+        <AuthField
+          id="email"
+          name="email"
           type="email"
+          label="Email address"
           required
-          placeholder="you@example.com"
+          placeholder="name@domain.com"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 outline-none focus:border-sky-500"
         />
-        <input
+        <AuthField
+          id="password"
+          name="password"
           type="password"
+          label="Password"
           required
           minLength={8}
-          placeholder="Password (8+ characters)"
+          placeholder="8+ characters"
+          autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 outline-none focus:border-sky-500"
         />
-        {error && <p className="text-sm text-rose-400">{error}</p>}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
-        >
-          {busy ? "Creating…" : "Create account"}
+        {error && (
+          <p role="alert" className="text-sm text-[#f15e6c]">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className={primaryButtonClass}>
+          {busy ? "Signing up…" : "Sign up"}
         </button>
       </form>
-      <p className="mt-6 text-sm text-slate-400">
-        Already have one?{" "}
-        <Link href="/login" className="text-sky-400 hover:underline">
+
+      <p className="mt-4 text-center text-base text-[#b3b3b3]">or</p>
+
+      <div className="mt-4">
+        <SocialAuthButtons action="Sign up" />
+      </div>
+
+      <p className="mt-10 text-center text-base text-[#b3b3b3]">
+        Already have an account?{" "}
+        <Link
+          href="/login"
+          className="rounded-sm underline decoration-1 underline-offset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
           Log in
         </Link>
       </p>
-    </main>
+    </AuthShell>
   );
 }
