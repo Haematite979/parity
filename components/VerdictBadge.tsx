@@ -33,10 +33,10 @@ export function displayContent(text: string): string {
 // verdict -> ParityMark state mapping (semantic colors come from the mark's CSS)
 function visualFor(claim: ClaimView): Visual {
   if (claim.status === "checking" || claim.status === "pending") {
-    return { mark: "checking", label: "Checking…", chip: "border-slate-600 text-slate-300 bg-slate-800/60" };
+    return { mark: "checking", label: "Checking…", chip: "border-[#7c7c7c] text-white bg-[#282828]" };
   }
   if (claim.status === "failed") {
-    return { mark: "idle", label: "Check failed", chip: "border-slate-700 text-slate-500 bg-slate-900/60" };
+    return { mark: "idle", label: "Check failed", chip: "border-[#282828] text-[#7c7c7c] bg-[#181818]" };
   }
   if (!claim.checkable) {
     const label =
@@ -50,7 +50,7 @@ function visualFor(claim: ClaimView): Visual {
     return {
       mark: "idle",
       label,
-      chip: "border-dashed border-slate-600 text-slate-400 bg-transparent",
+      chip: "border-dashed border-[#7c7c7c] text-[#b3b3b3] bg-transparent",
     };
   }
   switch (claim.verdict) {
@@ -61,9 +61,9 @@ function visualFor(claim: ClaimView): Visual {
     case "misleading":
       return { mark: "unverified", label: "Misleading", chip: "border-amber-500/50 text-amber-300 bg-amber-500/5" };
     case "unverifiable":
-      return { mark: "unverified", label: "Unverifiable", chip: "border-slate-600 text-slate-400 bg-slate-800/40" };
+      return { mark: "unverified", label: "Unverifiable", chip: "border-[#7c7c7c] text-[#b3b3b3] bg-transparent" };
     default:
-      return { mark: "idle", label: "Pending", chip: "border-slate-700 text-slate-500" };
+      return { mark: "idle", label: "Pending", chip: "border-[#282828] text-[#7c7c7c]" };
   }
 }
 
@@ -98,7 +98,7 @@ export default function VerdictBadge({
         {canChallenge && claim.status === "done" && claim.checkable && !claim.challenged && (
           <button
             onClick={() => onChallenge(claim.id)}
-            className="rounded-full border border-slate-700 px-2 py-1 text-[10px] text-slate-400 transition hover:border-sky-500 hover:text-sky-300"
+            className="rounded-full border border-[#7c7c7c] px-2.5 py-1 text-[10px] font-bold text-[#b3b3b3] transition-colors hover:border-white hover:text-white"
             title="Request a fresh re-check of this verdict (1 per player per debate)"
           >
             Challenge
@@ -107,7 +107,7 @@ export default function VerdictBadge({
       </div>
 
       {open && hasDetail && (
-        <div className="ml-3 rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 text-xs text-slate-300">
+        <div className="ml-3 rounded-xl bg-[#121212] p-2.5 text-xs text-white">
           {claim.reason && <p className="leading-relaxed">{claim.reason}</p>}
           {claim.sources.length > 0 && (
             <ul className="mt-1.5 space-y-1">
@@ -117,7 +117,7 @@ export default function VerdictBadge({
                     href={s.url}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="text-sky-400 hover:underline break-all"
+                    className="text-[#1ed760] hover:underline break-all"
                   >
                     {s.title || s.url}
                   </a>
@@ -126,13 +126,13 @@ export default function VerdictBadge({
             </ul>
           )}
           {claim.relevance != null && (
-            <p className="mt-1.5 text-[10px] text-slate-500">
+            <p className="mt-1.5 text-[10px] text-[#7c7c7c]">
               relevance weight {(claim.relevance * 100).toFixed(0)}%
             </p>
           )}
         </div>
       )}
-      <p className="ml-3 text-xs text-slate-400">“{displayContent(claim.claimText)}”</p>
+      <p className="ml-3 text-xs text-[#b3b3b3]">“{displayContent(claim.claimText)}”</p>
     </div>
   );
 }

@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  cardClass,
+  errorClass,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "@/components/ui";
 
 interface RoomInfo {
   code: string;
@@ -11,6 +18,9 @@ interface RoomInfo {
   spectators: string[];
   myRole: string | null;
 }
+
+const seatBase =
+  "flex h-12 items-center justify-center rounded-full border px-4 text-sm font-bold transition-colors duration-100 disabled:cursor-not-allowed";
 
 export default function JoinByCode() {
   const router = useRouter();
@@ -62,39 +72,41 @@ export default function JoinByCode() {
   }
 
   const seatCls = (taken: boolean) =>
-    `rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
+    `${seatBase} ${
       taken
-        ? "border-slate-800 text-slate-500"
-        : "border-sky-500/60 text-sky-300 hover:bg-sky-500/10"
+        ? "border-[#282828] bg-[#121212] text-[#7c7c7c]"
+        : "border-[#7c7c7c] text-white hover:border-white"
     }`;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-6">
-      <h2 className="mb-3 text-lg font-semibold">Join by code</h2>
+    <div className={cardClass}>
+      <h2 className="mb-3 text-lg font-bold">Join by code</h2>
       <form onSubmit={lookup} className="flex gap-2">
         <input
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           maxLength={6}
           placeholder="ABC123"
-          className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-lg tracking-widest outline-none focus:border-sky-500"
+          aria-label="Room code"
+          className={`${inputClass} flex-1 font-mono text-lg tracking-widest`}
         />
-        <button
-          type="submit"
-          className="rounded-xl border border-slate-600 px-5 font-semibold transition hover:border-sky-500 hover:text-sky-300"
-        >
+        <button type="submit" className={`${secondaryButtonClass} shrink-0`}>
           Find
         </button>
       </form>
-      {error && <p className="mt-2 text-sm text-rose-400">{error}</p>}
+      {error && (
+        <p role="alert" className={`mt-3 ${errorClass}`}>
+          {error}
+        </p>
+      )}
       {info && (
         <div className="mt-4 space-y-3">
-          <p className="text-sm text-slate-300">{info.topic}</p>
+          <p className="text-sm text-white">{info.topic}</p>
           {info.status !== "lobby" ? (
             <button
               onClick={() => join("spectator")}
               disabled={busy}
-              className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold transition hover:bg-slate-700 disabled:opacity-50"
+              className={primaryButtonClass}
             >
               Debate in progress — join as spectator
             </button>
@@ -103,21 +115,21 @@ export default function JoinByCode() {
               <button
                 onClick={() => join("for")}
                 disabled={busy || !!info.seats.for}
-                className={seatCls(!!info.seats.for)}
+                className={`${seatCls(!!info.seats.for)} ${!info.seats.for ? "hover:border-sky-400 hover:text-sky-300" : ""}`}
               >
                 {info.seats.for ? `FOR: ${info.seats.for}` : "Argue FOR"}
               </button>
               <button
                 onClick={() => join("against")}
                 disabled={busy || !!info.seats.against}
-                className={seatCls(!!info.seats.against)}
+                className={`${seatCls(!!info.seats.against)} ${!info.seats.against ? "hover:border-rose-400 hover:text-rose-300" : ""}`}
               >
                 {info.seats.against ? `AGAINST: ${info.seats.against}` : "Argue AGAINST"}
               </button>
               <button
                 onClick={() => join("spectator")}
                 disabled={busy}
-                className="col-span-2 rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-slate-500"
+                className={`${secondaryButtonClass} col-span-2`}
               >
                 Spectate ({info.spectators.length})
               </button>

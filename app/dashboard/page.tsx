@@ -8,6 +8,7 @@ import JoinByCode from "@/components/JoinByCode";
 import RoomList from "@/components/RoomList";
 import SignOutButton from "@/components/SignOutButton";
 import ParityMark from "@/components/ParityMark";
+import { cardClass, pageClass } from "@/components/ui";
 
 // Session-dependent page: never prerender.
 export const dynamic = "force-dynamic";
@@ -42,18 +43,18 @@ export default async function Dashboard() {
     }));
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      <header className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <ParityMark size={26} style={{ color: "#5eead4" }} decorative />
-          <h1 className="text-2xl font-bold">Parity</h1>
-          <p className="text-sm text-slate-400">@{session.username}</p>
+    <main className={pageClass}>
+      <header className="mb-8 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <ParityMark size={28} style={{ color: "#1ed760" }} decorative />
+          <h1 className="text-2xl font-extrabold leading-none tracking-[-0.02em]">Parity</h1>
+          <p className="truncate text-sm text-[#b3b3b3]">@{session.username}</p>
         </div>
         <SignOutButton />
       </header>
 
-      <section className="mb-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold">New debate</h2>
+      <section className={`${cardClass} mb-6`}>
+        <h2 className="mb-4 text-lg font-bold">New debate</h2>
         <CreateRoomForm />
       </section>
 
@@ -62,7 +63,7 @@ export default async function Dashboard() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">My debates</h2>
+        <h2 className="mb-3 text-lg font-bold">My debates</h2>
         <RoomList rooms={myRooms} />
       </section>
     </main>

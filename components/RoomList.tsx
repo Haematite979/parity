@@ -12,15 +12,15 @@ interface RoomItem {
 }
 
 const statusCls: Record<string, string> = {
-  lobby: "bg-slate-700/60 text-slate-300",
-  active: "bg-emerald-500/20 text-emerald-300",
+  lobby: "bg-[#282828] text-[#b3b3b3]",
+  active: "bg-[#1ed760]/15 text-[#1ed760]",
   finished: "bg-indigo-500/20 text-indigo-300",
   aborted: "bg-rose-500/20 text-rose-300",
 };
 
 export default function RoomList({ rooms }: { rooms: RoomItem[] }) {
   if (rooms.length === 0) {
-    return <p className="text-sm text-slate-500">No debates yet. Create one above.</p>;
+    return <p className="text-sm text-[#b3b3b3]">No debates yet. Create one above.</p>;
   }
   return (
     <ul className="space-y-2">
@@ -28,17 +28,17 @@ export default function RoomList({ rooms }: { rooms: RoomItem[] }) {
         <li key={r.code}>
           <Link
             href={`/room/${r.code}`}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 transition hover:border-slate-600"
+            className="flex items-center justify-between gap-3 rounded-2xl bg-[#181818] px-4 py-3 transition-colors duration-100 hover:bg-[#282828] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <div className="min-w-0">
-              <p className="truncate font-medium">{r.topic}</p>
-              <p className="text-xs text-slate-500">
+              <p className="truncate font-bold text-white">{r.topic}</p>
+              <p className="text-xs text-[#b3b3b3]">
                 {r.code} · {r.rounds} round{r.rounds > 1 ? "s" : ""} ·{" "}
                 {r.role === "spectator" ? "spectator" : `arguing ${r.role.toUpperCase()}`}
               </p>
             </div>
             <span
-              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusCls[r.status] ?? statusCls.lobby}`}
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${statusCls[r.status] ?? statusCls.lobby}`}
             >
               {r.status}
             </span>

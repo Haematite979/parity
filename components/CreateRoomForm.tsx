@@ -2,9 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  errorClass,
+  fieldLabelClass,
+  inputClass,
+  primaryButtonClass,
+} from "@/components/ui";
 
-const inputCls =
-  "w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 outline-none focus:border-sky-500";
+const sideButtonBase =
+  "flex h-12 items-center justify-center rounded-full border px-4 text-sm font-bold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export default function CreateRoomForm() {
   const router = useRouter();
@@ -46,16 +52,17 @@ export default function CreateRoomForm() {
         placeholder="Debate topic — e.g. “Social media does more harm than good”"
         value={topic}
         onChange={(e) => setTopic(e.target.value)}
-        className={inputCls}
+        className={inputClass}
       />
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => setSide("for")}
-          className={`rounded-xl border px-3 py-2.5 font-semibold transition ${
+          aria-pressed={side === "for"}
+          className={`${sideButtonBase} ${
             side === "for"
-              ? "border-sky-500 bg-sky-500/10 text-sky-300"
-              : "border-slate-700 text-slate-400 hover:border-slate-500"
+              ? "border-sky-400 bg-sky-500/15 text-sky-300"
+              : "border-[#7c7c7c] text-[#b3b3b3] hover:border-white hover:text-white"
           }`}
         >
           I argue FOR
@@ -63,19 +70,24 @@ export default function CreateRoomForm() {
         <button
           type="button"
           onClick={() => setSide("against")}
-          className={`rounded-xl border px-3 py-2.5 font-semibold transition ${
+          aria-pressed={side === "against"}
+          className={`${sideButtonBase} ${
             side === "against"
-              ? "border-rose-500 bg-rose-500/10 text-rose-300"
-              : "border-slate-700 text-slate-400 hover:border-slate-500"
+              ? "border-rose-400 bg-rose-500/15 text-rose-300"
+              : "border-[#7c7c7c] text-[#b3b3b3] hover:border-white hover:text-white"
           }`}
         >
           I argue AGAINST
         </button>
       </div>
-      <div className="grid grid-cols-3 gap-3 text-sm">
-        <label className="space-y-1">
-          <span className="text-slate-400">Rounds</span>
-          <select value={rounds} onChange={(e) => setRounds(Number(e.target.value))} className={inputCls}>
+      <div className="grid grid-cols-3 gap-3">
+        <label className="block">
+          <span className={fieldLabelClass}>Rounds</span>
+          <select
+            value={rounds}
+            onChange={(e) => setRounds(Number(e.target.value))}
+            className={inputClass}
+          >
             {[1, 2, 3, 4, 5].map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -83,9 +95,13 @@ export default function CreateRoomForm() {
             ))}
           </select>
         </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">Time / turn</span>
-          <select value={turnSeconds} onChange={(e) => setTurnSeconds(Number(e.target.value))} className={inputCls}>
+        <label className="block">
+          <span className={fieldLabelClass}>Time / turn</span>
+          <select
+            value={turnSeconds}
+            onChange={(e) => setTurnSeconds(Number(e.target.value))}
+            className={inputClass}
+          >
             {[30, 60, 120, 180, 300].map((s) => (
               <option key={s} value={s}>
                 {s}s
@@ -93,9 +109,13 @@ export default function CreateRoomForm() {
             ))}
           </select>
         </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">Char limit</span>
-          <select value={charLimit} onChange={(e) => setCharLimit(Number(e.target.value))} className={inputCls}>
+        <label className="block">
+          <span className={fieldLabelClass}>Char limit</span>
+          <select
+            value={charLimit}
+            onChange={(e) => setCharLimit(Number(e.target.value))}
+            className={inputClass}
+          >
             {[200, 500, 1000, 2000].map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -104,11 +124,15 @@ export default function CreateRoomForm() {
           </select>
         </label>
       </div>
-      {error && <p className="text-sm text-rose-400">{error}</p>}
+      {error && (
+        <p role="alert" className={errorClass}>
+          {error}
+        </p>
+      )}
       <button
         type="submit"
         disabled={busy}
-        className="w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50 sm:w-auto sm:px-8"
+        className={`${primaryButtonClass} w-full sm:w-auto`}
       >
         {busy ? "Creating…" : "Create room"}
       </button>

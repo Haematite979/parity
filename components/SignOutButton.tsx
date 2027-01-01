@@ -10,7 +10,7 @@ export default function SignOutButton() {
         await fetch("/api/auth/sign-out", { method: "POST" });
         router.push("/login");
       }}
-      className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 transition hover:border-slate-500"
+      className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[#7c7c7c] px-5 text-sm font-bold text-white transition-colors duration-100 hover:border-white active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
     >
       Sign out
     </button>

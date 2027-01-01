@@ -49,15 +49,15 @@ function TimerBar({ deadline, totalSeconds }: { deadline: number; totalSeconds: 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-sm">
-        <span className={danger ? "font-bold text-rose-400" : "text-slate-300"}>
+        <span className={danger ? "font-bold text-rose-400" : "font-bold text-white"}>
           {danger ? "⏰ " : ""}
           {mm}:{ss}
         </span>
-        <span className="text-xs text-slate-500">time left this turn</span>
+        <span className="text-xs text-[#b3b3b3]">time left this turn</span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[#282828]">
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ${danger ? "bg-rose-500" : "bg-emerald-500"}`}
+          className={`h-full rounded-full transition-[width] duration-500 ${danger ? "bg-rose-500" : "bg-[#1ed760]"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -81,7 +81,7 @@ function ScorePills({ snap }: { snap: SyncSnapshot }) {
             {sideCls[side].label}
             {seat && <span className="font-normal opacity-80">@{seat.username}</span>}
             <span
-              className="rounded-full bg-slate-950/60 px-1.5 py-0.5 font-mono"
+              className="rounded-full bg-black/40 px-1.5 py-0.5 font-mono"
               title={finalRow ? "Final total (facts + logic)" : "Live facts score"}
             >
               {value.toFixed(1)} {label}
@@ -133,10 +133,10 @@ export default function DebateRoom({ code }: { code: string }) {
   }, [snap]);
 
   if (error && !snap) {
-    return <p className="py-16 text-center text-rose-400">{error}</p>;
+    return <p className="py-16 text-center text-[#f15e6c]">{error}</p>;
   }
   if (!snap) {
-    return <p className="py-16 text-center text-slate-500">Loading debate…</p>;
+    return <p className="py-16 text-center text-[#b3b3b3]">Loading debate…</p>;
   }
 
   const { room, me, turns } = snap;
@@ -206,15 +206,15 @@ export default function DebateRoom({ code }: { code: string }) {
             : "Debate ended"}
         </span>
         <span
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-            live ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"
+          className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+            live ? "bg-[#1ed760]/15 text-[#1ed760]" : "bg-[#282828] text-[#b3b3b3]"
           }`}
           title={live ? "Realtime push connected" : "Realtime unavailable — polling fallback"}
         >
           {live ? "● live" : "○ polling"}
         </span>
         {me.role === "spectator" && (
-          <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">
+          <span className="rounded-full bg-[#282828] px-2.5 py-1 text-xs font-bold text-[#b3b3b3]">
             spectating
           </span>
         )}
@@ -229,7 +229,7 @@ export default function DebateRoom({ code }: { code: string }) {
 
       {/* turn prompt */}
       {room.status === "active" && activeMeta && (
-        <p className={`text-sm font-semibold ${isMyTurn ? "text-emerald-400" : "text-slate-400"}`}>
+        <p className={`text-sm font-bold ${isMyTurn ? "text-[#1ed760]" : "text-[#b3b3b3]"}`}>
           {isMyTurn
             ? `Your turn — ${phaseLabel[activeMeta.phase]} statement`
             : me.role === "spectator"
@@ -249,8 +249,8 @@ export default function DebateRoom({ code }: { code: string }) {
               <span className={`font-bold ${t.side === "for" ? "text-sky-300" : "text-rose-300"}`}>
                 {sideCls[t.side as "for" | "against"].label}
               </span>
-              {t.username && <span className="text-slate-400">@{t.username}</span>}
-              <span className="text-slate-500">
+              {t.username && <span className="text-[#b3b3b3]">@{t.username}</span>}
+              <span className="text-[#b3b3b3]">
                 R{t.round} · {phaseLabel[t.phase] ?? t.phase}
               </span>
               {t.timedOut && (
@@ -260,9 +260,9 @@ export default function DebateRoom({ code }: { code: string }) {
               )}
             </div>
             {t.timedOut ? (
-              <p className="italic text-slate-500">No response submitted before the deadline.</p>
+              <p className="italic text-[#b3b3b3]">No response submitted before the deadline.</p>
             ) : (
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-white">
                 {displayContent(t.content ?? "")}
               </p>
             )}
@@ -278,17 +278,17 @@ export default function DebateRoom({ code }: { code: string }) {
               {t.fallacies.length > 0 && (
                 <div className="ml-3 space-y-1">
                   {t.fallacies.map((f, i) => (
-                    <p key={i} className="text-xs text-amber-300/90">
+                    <p key={i} className="text-xs text-amber-300">
                       <span className="font-semibold">
                         Fallacy: {f.name} ({f.severity})
                       </span>
-                      {f.explanation && <span className="text-slate-400"> — {f.explanation}</span>}
+                      {f.explanation && <span className="text-[#b3b3b3]"> — {f.explanation}</span>}
                     </p>
                   ))}
                 </div>
               )}
               {claimsByTurn.get(t.id)?.some((c) => c.status === "checking") && (
-                <p className="ml-3 text-[10px] uppercase tracking-wide text-slate-600">
+                <p className="ml-3 text-[10px] uppercase tracking-wide text-[#7c7c7c]">
                   verdicts stream in as each claim is checked…
                 </p>
               )}
@@ -305,7 +305,7 @@ export default function DebateRoom({ code }: { code: string }) {
                       {isDebater && (
                         <button
                           onClick={() => retryFactCheck(t.id)}
-                          className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] text-slate-300 transition hover:border-sky-500 hover:text-sky-300"
+                          className="rounded-full border border-[#7c7c7c] px-2.5 py-0.5 text-[10px] font-bold text-white transition-colors hover:border-white"
                         >
                           Retry
                         </button>
@@ -315,7 +315,7 @@ export default function DebateRoom({ code }: { code: string }) {
                 }
                 if (claims.length === 0 && !t.timedOut && job?.status === "done") {
                   return (
-                    <p className="ml-3 text-[10px] uppercase tracking-wide text-slate-600">
+                    <p className="ml-3 text-[10px] uppercase tracking-wide text-[#7c7c7c]">
                       no checkable claims detected
                     </p>
                   );
@@ -326,7 +326,7 @@ export default function DebateRoom({ code }: { code: string }) {
           </li>
         ))}
         {turns.length === 0 && (
-          <li className="rounded-2xl border border-slate-800 p-4 text-sm text-slate-500">
+          <li className="rounded-2xl bg-[#181818] p-4 text-sm text-[#b3b3b3]">
             No arguments yet — the coin toss decides who opens.
           </li>
         )}
@@ -334,23 +334,23 @@ export default function DebateRoom({ code }: { code: string }) {
 
       {/* finished banner */}
       {room.status === "finished" && (
-        <div className="rounded-2xl border border-indigo-500/40 bg-indigo-500/5 p-5 text-center">
-          <p className="text-sm uppercase tracking-widest text-indigo-300">Debate complete</p>
+        <div className="rounded-2xl border border-[#1ed760]/40 bg-[#1ed760]/5 p-5 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#1ed760]">Debate complete</p>
           {finalFor && finalAgainst ? (
             <>
-              <p className="mt-1 text-xl font-bold">
+              <p className="mt-1 text-2xl font-extrabold tracking-[-0.02em]">
                 {room.winnerSide
                   ? `${sideCls[room.winnerSide as "for" | "against"].label} wins ${(finalFor.total ?? 0).toFixed(1)}–${(finalAgainst.total ?? 0).toFixed(1)}`
                   : `Draw — ${(finalFor.total ?? 0).toFixed(1)}–${(finalAgainst.total ?? 0).toFixed(1)}`}
               </p>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[#b3b3b3]">
                 {sideCls.for.label}: facts {finalFor.facts?.toFixed(1)} · logic{" "}
                 {((finalFor.logicStructure ?? 0) + (finalFor.logicRebuttal ?? 0) + (finalFor.logicFallacies ?? 0)).toFixed(1)}
                 {"  |  "}
                 {sideCls.against.label}: facts {finalAgainst.facts?.toFixed(1)} · logic{" "}
                 {((finalAgainst.logicStructure ?? 0) + (finalAgainst.logicRebuttal ?? 0) + (finalAgainst.logicFallacies ?? 0)).toFixed(1)}
               </p>
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-[#b3b3b3]">
                 Full results screen with judge notes lands in Stage 5.
               </p>
             </>
@@ -361,7 +361,7 @@ export default function DebateRoom({ code }: { code: string }) {
                   ? `Forfeit — ${sideCls[room.winnerSide as "for" | "against"].label} wins`
                   : "Final scores are being tallied…"}
               </p>
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-[#b3b3b3]">
                 Waiting for remaining AI jobs before the totals are locked in.
               </p>
             </>
@@ -371,7 +371,7 @@ export default function DebateRoom({ code }: { code: string }) {
 
       {/* composer */}
       {room.status === "active" && me.role !== "spectator" && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+        <div className="rounded-2xl bg-[#181818] p-4">
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value.slice(0, room.charLimit))}
@@ -382,28 +382,28 @@ export default function DebateRoom({ code }: { code: string }) {
                 ? "Make your argument — every checkable claim will be fact-checked…"
                 : "Not your turn right now."
             }
-            className="w-full resize-none rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-sky-500 disabled:opacity-40"
+            className="w-full resize-none rounded-[4px] bg-[#121212] px-3 py-2.5 text-base text-white shadow-[inset_0_0_0_1px_#7c7c7c] transition-shadow duration-100 outline-none placeholder:text-[#b3b3b3] hover:shadow-[inset_0_0_0_1px_#ffffff] focus:shadow-[inset_0_0_0_2px_#ffffff] disabled:opacity-40"
           />
           <div className="mt-2 flex items-center justify-between">
             <span
-              className={`text-xs ${content.length >= room.charLimit ? "text-rose-400" : "text-slate-500"}`}
+              className={`text-xs ${content.length >= room.charLimit ? "text-[#f15e6c]" : "text-[#b3b3b3]"}`}
             >
               {content.length}/{room.charLimit}
             </span>
             <button
               onClick={submit}
               disabled={!isMyTurn || busy || !content.trim()}
-              className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-6 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-sky-400 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-full bg-[#1ed760] px-6 py-2.5 text-sm font-bold text-black transition-colors duration-100 enabled:hover:bg-[#3be477] enabled:active:bg-[#1abc54] disabled:cursor-not-allowed disabled:opacity-30"
             >
               {busy && <ParityMark size={16} state="checking" tone="monochrome" decorative />}
               {busy ? "Submitting…" : "Submit turn"}
             </button>
           </div>
-          {notice && <p className="mt-2 text-sm text-rose-400">{notice}</p>}
+          {notice && <p className="mt-2 text-sm text-[#f15e6c]">{notice}</p>}
         </div>
       )}
 
-      {error && <p className="text-sm text-rose-400">{error}</p>}
+      {error && <p className="text-sm text-[#f15e6c]">{error}</p>}
     </div>
   );
 }

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 
-// Used by the auth pages only (Spotify-style design); the rest of the app
-// keeps its default sans stack.
+// Figtree is the app font (stands in for the proprietary Spotify Mix).
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 export const metadata: Metadata = {
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={figtree.variable}>
-      <body className="min-h-dvh bg-slate-950 text-slate-100 antialiased">{children}</body>
+      <body className="min-h-dvh bg-[#121212] text-white antialiased">{children}</body>
     </html>
   );
 }

@@ -4,6 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import DebateRoom from "./DebateRoom";
 import ResultsScreen from "./ResultsScreen";
 import ReportDialog from "./ReportDialog";
+import {
+  cardClass,
+  errorClass,
+  eyebrowClass,
+  headingClass,
+  mutedClass,
+  pageClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "@/components/ui";
 
 interface SyncSnapshot {
   rev: number;
@@ -28,10 +38,25 @@ interface SyncSnapshot {
 }
 
 const roleSideCls: Record<string, string> = {
-  for: "border-sky-500/60 bg-sky-500/5",
-  against: "border-rose-500/60 bg-rose-500/5",
-  spectator: "border-slate-700 bg-slate-900/60",
+  for: "border-sky-500/40 bg-sky-500/5",
+  against: "border-rose-500/40 bg-rose-500/5",
+  spectator: "border-[#282828] bg-[#181818]",
 };
+
+function RoomFrame({ code, topic, children }: { code: string; topic: string; children: React.ReactNode }) {
+  return (
+    <main className={pageClass}>
+      <header className="mb-6 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className={eyebrowClass}>Room {code}</p>
+          <h1 className={`${headingClass} mt-1`}>{topic}</h1>
+        </div>
+        <ReportDialog code={code} />
+      </header>
+      {children}
+    </main>
+  );
+}
 
 export default function RoomLobby({ code }: { code: string }) {
   const [snap, setSnap] = useState<SyncSnapshot | null>(null);
@@ -98,15 +123,15 @@ export default function RoomLobby({ code }: { code: string }) {
 
   if (error && !snap) {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <p className="text-rose-400">{error}</p>
+      <main className={`${pageClass} text-center`}>
+        <p className={errorClass}>{error}</p>
       </main>
     );
   }
   if (!snap) {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500">
-        Loading room…
+      <main className={`${pageClass} text-center`}>
+        <p className={mutedClass}>Loading room…</p>
       </main>
     );
   }
@@ -117,36 +142,18 @@ export default function RoomLobby({ code }: { code: string }) {
   // Finished: results screen (breakdown, verdict stats, rematch).
   if (room.status === "finished") {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-        <header className="mb-6 flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-              Room {room.code}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold leading-snug">{room.topic}</h1>
-          </div>
-          <ReportDialog code={room.code} />
-        </header>
+      <RoomFrame code={room.code} topic={room.topic}>
         <ResultsScreen code={room.code} />
-      </main>
+      </RoomFrame>
     );
   }
 
   // Active: hand over to the live debate view.
   if (started) {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-        <header className="mb-6 flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-              Room {room.code}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold leading-snug">{room.topic}</h1>
-          </div>
-          <ReportDialog code={room.code} />
-        </header>
+      <RoomFrame code={room.code} topic={room.topic}>
         <DebateRoom code={room.code} />
-      </main>
+      </RoomFrame>
     );
   }
 
@@ -156,13 +163,11 @@ export default function RoomLobby({ code }: { code: string }) {
   const isDebater = me.role === "for" || me.role === "against";
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+    <main className={pageClass}>
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-          Room {room.code}
-        </p>
-        <h1 className="mt-1 text-2xl font-bold leading-snug">{room.topic}</h1>
-        <p className="mt-2 text-sm text-slate-400">
+        <p className={eyebrowClass}>Room {room.code}</p>
+        <h1 className={`${headingClass} mt-1`}>{room.topic}</h1>
+        <p className={`mt-2 text-sm ${mutedClass}`}>
           {room.rounds} round{room.rounds > 1 ? "s" : ""} · {room.turnSeconds}s per turn ·{" "}
           {room.charLimit} char limit
         </p>
@@ -172,7 +177,8 @@ export default function RoomLobby({ code }: { code: string }) {
         <input
           readOnly
           value={room.code}
-          className="w-28 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-center font-mono text-lg tracking-widest"
+          aria-label="Room code"
+          className="h-12 w-28 rounded-[4px] bg-[#121212] px-3 text-center font-mono text-lg tracking-widest text-white shadow-[inset_0_0_0_1px_#7c7c7c]"
         />
         <button
           onClick={() => {
@@ -180,21 +186,23 @@ export default function RoomLobby({ code }: { code: string }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="rounded-lg border border-slate-700 px-4 py-2 text-sm transition hover:border-sky-500 hover:text-sky-300"
+          className={`${secondaryButtonClass} px-5`}
         >
           {copied ? "Copied!" : "Copy invite"}
         </button>
-        <span className="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-300">
+        <span className="ml-auto rounded-full bg-[#282828] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#b3b3b3]">
           {started ? room.status : "lobby"}
         </span>
       </div>
 
       <section className="mb-6 grid gap-3 sm:grid-cols-2">
         <div className={`rounded-2xl border p-4 ${roleSideCls.for}`}>
-          <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">For</p>
-          <p className="mt-1 font-bold">{seatFor ? `@${seatFor.username}` : "Open seat"}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-400">For</p>
+          <p className="mt-1 font-bold text-white">
+            {seatFor ? `@${seatFor.username}` : "Open seat"}
+          </p>
           {seatFor && (
-            <p className="mt-1 text-xs text-slate-400">
+            <p className={`mt-1 text-xs ${seatFor.ready ? "text-[#1ed760]" : "text-[#b3b3b3]"}`}>
               {seatFor.ready ? "Ready" : "Not ready"}
             </p>
           )}
@@ -202,19 +210,21 @@ export default function RoomLobby({ code }: { code: string }) {
             <button
               onClick={() => claim("for")}
               disabled={busy}
-              className="mt-3 rounded-lg border border-sky-500/60 px-3 py-2 text-sm font-semibold text-sky-300 transition hover:bg-sky-500/10 disabled:opacity-50"
+              className="mt-3 inline-flex h-10 items-center rounded-full border border-sky-500/60 px-4 text-sm font-bold text-sky-300 transition-colors duration-100 hover:bg-sky-500/10 disabled:opacity-30"
             >
               Argue FOR
             </button>
           )}
         </div>
         <div className={`rounded-2xl border p-4 ${roleSideCls.against}`}>
-          <p className="text-xs font-semibold uppercase tracking-widest text-rose-400">Against</p>
-          <p className="mt-1 font-bold">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-rose-400">Against</p>
+          <p className="mt-1 font-bold text-white">
             {seatAgainst ? `@${seatAgainst.username}` : "Open seat"}
           </p>
           {seatAgainst && (
-            <p className="mt-1 text-xs text-slate-400">
+            <p
+              className={`mt-1 text-xs ${seatAgainst.ready ? "text-[#1ed760]" : "text-[#b3b3b3]"}`}
+            >
               {seatAgainst.ready ? "Ready" : "Not ready"}
             </p>
           )}
@@ -222,7 +232,7 @@ export default function RoomLobby({ code }: { code: string }) {
             <button
               onClick={() => claim("against")}
               disabled={busy}
-              className="mt-3 rounded-lg border border-rose-500/60 px-3 py-2 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/10 disabled:opacity-50"
+              className="mt-3 inline-flex h-10 items-center rounded-full border border-rose-500/60 px-4 text-sm font-bold text-rose-300 transition-colors duration-100 hover:bg-rose-500/10 disabled:opacity-30"
             >
               Argue AGAINST
             </button>
@@ -234,10 +244,10 @@ export default function RoomLobby({ code }: { code: string }) {
         <button
           onClick={toggleReady}
           disabled={busy}
-          className={`mb-6 w-full rounded-2xl px-4 py-4 text-lg font-bold transition disabled:opacity-50 ${
+          className={`mb-6 flex h-14 w-full items-center justify-center rounded-full px-6 text-lg font-bold transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
             me.ready
-              ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
-              : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+              ? "bg-[#1ed760] text-black enabled:hover:bg-[#3be477] enabled:active:bg-[#1abc54]"
+              : "border border-[#7c7c7c] text-white enabled:hover:border-white"
           }`}
         >
           {me.ready ? "Ready — waiting for opponent…" : "I'm ready"}
@@ -245,23 +255,21 @@ export default function RoomLobby({ code }: { code: string }) {
       )}
 
       {!started && me.role === "none" && (
-        <button
-          onClick={() => claim("spectator")}
-          disabled={busy}
-          className="mb-6 w-full rounded-2xl border border-slate-700 px-4 py-4 font-semibold transition hover:border-slate-500 disabled:opacity-50"
-        >
+        <button onClick={() => claim("spectator")} disabled={busy} className={`${secondaryButtonClass} mb-6 w-full`}>
           Join as spectator
         </button>
       )}
 
       {spectators.length > 0 && (
-        <p className="mb-6 text-sm text-slate-500">
-          Spectators: {spectators.map((s) => `@${s.username}`).join(", ")}
-        </p>
+        <div className={`${cardClass} mb-6 py-4`}>
+          <p className={`text-sm ${mutedClass}`}>
+            Spectators: {spectators.map((s) => `@${s.username}`).join(", ")}
+          </p>
+        </div>
       )}
 
-      {error && <p className="text-sm text-rose-400">{error}</p>}
-      <p className="text-xs text-slate-600">
+      {error && <p className={`mb-2 ${errorClass}`}>{error}</p>}
+      <p className="text-xs text-[#7c7c7c]">
         Live sync: WebSocket push with polling fallback.
       </p>
     </main>
