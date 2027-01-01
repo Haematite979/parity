@@ -11,6 +11,8 @@
 
 ---
 
+<p align="center"><strong>Live:</strong> <a href="https://parity.abayomioluwasina40.workers.dev">https://parity.abayomioluwasina40.workers.dev</a></p>
+
 ## What it is
 
 Parity is a real-time, text-based debate arena. Two players pick a topic, argue

@@ -9,7 +9,7 @@ node_modules/
 .wrangler/
 
 # secrets — never commit
-.dev.vars
+.dev.vars*
 .env*
 !.env.example
 

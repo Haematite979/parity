@@ -20,7 +20,7 @@
     {
       "binding": "DB",
       "database_name": "parity",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d3bd7e5e-5bb2-46fa-9c72-c34ef0d03dd7",
       "migrations_dir": "drizzle"
     }
   ],
