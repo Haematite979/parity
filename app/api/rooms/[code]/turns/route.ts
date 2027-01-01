@@ -3,7 +3,7 @@ import { rooms, rateLimits, aiJobs } from "@/lib/db/schema";
 import { requireUser, badRequest, notFound, json, notifyRoom, runInBackground, makeRoomNotifier } from "@/lib/api";
 import { submitTurn } from "@/lib/debate";
 import { moderateDebateText } from "@/lib/ai/moderation";
-import { processFactCheck } from "@/lib/ai/pipeline";
+import { processFactCheck, processRoundJudge, processTurnFallacies } from "@/lib/ai/pipeline";
 import { eq } from "drizzle-orm";
 
 const SUBMIT_COOLDOWN_MS = 2000;
@@ -67,12 +67,19 @@ export async function POST(request: Request, ctx: { params: Promise<{ code: stri
     .values({ key, windowStart: Date.now(), count: 1 })
     .onConflictDoUpdate({ target: rateLimits.key, set: { windowStart: Date.now(), count: 1 } });
 
-  // Kick off the fact-check pipeline in the background (waitUntil on Workers).
+  // Kick off the AI jobs in the background (waitUntil on Workers).
   // The notifier captures the DO stub now -- request-scoped env access is dead
   // inside waitUntil callbacks.
   const turnId = result.turn!.id;
+  const turnRound = result.turn!.round;
+  const turnNumber = result.turn!.turnNumber;
   const pipelineNotify = makeRoomNotifier(room.id);
   runInBackground(() => processFactCheck(db, room.id, turnId, pipelineNotify));
+  runInBackground(() => processTurnFallacies(db, room.id, turnId, pipelineNotify));
+  if (turnNumber % 2 === 0) {
+    // Round complete (both sides submitted) -> judge the round.
+    runInBackground(() => processRoundJudge(db, room.id, turnRound, pipelineNotify));
+  }
 
   return json(
     {

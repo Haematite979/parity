@@ -12,6 +12,9 @@
 // verdicts are driven purely by the markers above.
 import {
   type AIProvider,
+  type FallacyItem,
+  type JudgeTurnInput,
+  type RoundJudgeOutput,
   type Evidence,
   type ExtractedClaim,
   type VerdictResult,
@@ -42,7 +45,8 @@ export class MockProvider implements AIProvider {
   }
 
   async buildSearchQuery(claimText: string): Promise<string> {
-    return claimText.split(/\s+/).slice(0, 6).join(" ");
+    // The mock search keys off markers, so it must see the whole claim text.
+    return claimText;
   }
 
   async search(query: string): Promise<Evidence[]> {
@@ -126,5 +130,42 @@ export class MockProvider implements AIProvider {
       sources: [],
       relevance: 0.6,
     };
+  }
+
+  // ---- Stage 4: judge + fallacies (deterministic for tests) ----
+  // Markers:
+  //   "[[fallacy: Ad hominem|major]]"  -> detected fallacy (major/minor)
+  //   "judge-error" anywhere           -> judgeRound throws
+  //   "draw-please" in any turn        -> identical sub-scores for both sides
+  async judgeRound(topic: string, round: number, turns: JudgeTurnInput[]): Promise<RoundJudgeOutput> {
+    const all = turns.map((t) => t.content).join(" ");
+    if (/judge-error/i.test(all)) {
+      throw new Error("mock provider: forced judge failure for retry testing");
+    }
+    const notes =
+      "Round " + round + ": both sides made test-deterministic arguments. Topic: " + topic.slice(0, 60);
+    if (/draw-please/i.test(all)) {
+      return {
+        for: { structure: 16, rebuttal: 16, notes },
+        against: { structure: 16, rebuttal: 16, notes },
+      };
+    }
+    return {
+      for: { structure: 15, rebuttal: 14, notes },
+      against: { structure: 17, rebuttal: 16, notes },
+    };
+  }
+
+  async detectFallacies(turnText: string): Promise<FallacyItem[]> {
+    const out: FallacyItem[] = [];
+    for (const m of turnText.matchAll(/\[\[fallacy:([^|]+)\|(major|minor)\]\]/gi)) {
+      out.push({
+        name: m[1].trim(),
+        explanation: `${m[1].trim()} detected by the mock provider for testing.`,
+        severity: m[2].toLowerCase() as "minor" | "major",
+        quote: m[0],
+      });
+    }
+    return out;
   }
 }

@@ -73,7 +73,7 @@ async function insertJob(
   db: Db,
   roomId: string,
   turnId: string | null,
-  type: "factcheck" | "recheck"
+  type: "factcheck" | "recheck" | "fallacies" | "round_judge"
 ): Promise<string> {
   const id = crypto.randomUUID();
   await db.insert(aiJobs).values({
@@ -300,4 +300,192 @@ export async function loadClaimsForRoom(db: Db, roomId: string): Promise<ClaimVi
       status: c.status,
       challenged: c.challenged,
     }));
+}
+
+// ---------------- Stage 4: fallacies, round judge, final aggregation ----------------
+
+import { scores as scoresTable } from "../db/schema";
+import {
+  aggregateSide,
+  computeFactsScore,
+  winnerFromTotals,
+  type FallacyItem,
+} from "../scoring";
+
+export function parseFallacies(json: string | null): FallacyItem[] {
+  if (!json) return [];
+  try {
+    const parsed = JSON.parse(json);
+    const arr = Array.isArray(parsed) ? parsed : (parsed as { fallacies?: unknown[] })?.fallacies;
+    if (!Array.isArray(arr)) return [];
+    return arr.slice(0, 8).map((f) => {
+      const x = f as Record<string, unknown>;
+      return {
+        name: typeof x?.name === "string" ? x.name.slice(0, 120) : "unnamed fallacy",
+        explanation: typeof x?.explanation === "string" ? x.explanation.slice(0, 500) : "",
+        severity: x?.severity === "major" ? ("major" as const) : ("minor" as const),
+        quote: typeof x?.quote === "string" ? x.quote.slice(0, 200) : undefined,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** Per-turn fallacy detection (stored on the turn row). Informational only. */
+export async function processTurnFallacies(
+  db: Db,
+  roomId: string,
+  turnId: string,
+  notify: NotifyFn
+): Promise<void> {
+  const jobId = await insertJob(db, roomId, turnId, "fallacies");
+  try {
+    const turn = (await db.select().from(turns).where(eq(turns.id, turnId)).limit(1))[0];
+    if (!turn?.content) throw new Error("turn has no content");
+    const provider = getProvider();
+    const fallacies = await provider.detectFallacies(turn.content);
+    await db
+      .update(turns)
+      .set({ fallaciesJson: JSON.stringify(fallacies) })
+      .where(eq(turns.id, turnId));
+    await db.update(aiJobs).set({ status: "done", finishedAt: Date.now() }).where(eq(aiJobs.id, jobId));
+  } catch (e) {
+    await db
+      .update(aiJobs)
+      .set({ status: "failed", error: ((e as Error).message ?? "").slice(0, 500), finishedAt: Date.now() })
+      .where(eq(aiJobs.id, jobId));
+  }
+  const rev = await bumpRoomRev(db, roomId);
+  await notify(rev);
+}
+
+/** Judge one completed round (both sides) -> two `kind='round'` score rows. */
+export async function processRoundJudge(
+  db: Db,
+  roomId: string,
+  round: number,
+  notify: NotifyFn
+): Promise<void> {
+  const jobId = await insertJob(db, roomId, null, "round_judge");
+  try {
+    const room = (await db.select().from(rooms).where(eq(rooms.id, roomId)).limit(1))[0];
+    if (!room) throw new Error("room not found");
+    const roundTurns = (await db.select().from(turns).where(eq(turns.roomId, roomId)))
+      .filter((t) => t.round === round)
+      .sort((a, b) => a.turnNumber - b.turnNumber);
+    if (roundTurns.length === 0) throw new Error("no turns for round");
+
+    const provider = getProvider();
+    const judged = await provider.judgeRound(
+      room.topic,
+      round,
+      roundTurns.map((t) => ({
+        side: t.side,
+        phase: t.phase,
+        content: t.content ?? "(timed out — no argument submitted)",
+      }))
+    );
+
+    // Idempotent: clear this round's rows, then insert both sides.
+    await db
+      .delete(scoresTable)
+      .where(and(eq(scoresTable.roomId, roomId), eq(scoresTable.kind, "round"), eq(scoresTable.round, round)));
+    for (const side of ["for", "against"] as const) {
+      const s = judged[side];
+      await db.insert(scoresTable).values({
+        id: crypto.randomUUID(),
+        roomId,
+        side,
+        kind: "round",
+        round,
+        facts: null,
+        logicStructure: s.structure,
+        logicRebuttal: s.rebuttal,
+        logicFallacies: null,
+        total: null,
+        breakdownJson: JSON.stringify({ notes: s.notes }),
+        createdAt: Date.now(),
+      });
+    }
+    await db.update(aiJobs).set({ status: "done", finishedAt: Date.now() }).where(eq(aiJobs.id, jobId));
+  } catch (e) {
+    await db
+      .update(aiJobs)
+      .set({ status: "failed", error: ((e as Error).message ?? "").slice(0, 500), finishedAt: Date.now() })
+      .where(eq(aiJobs.id, jobId));
+  }
+  const rev = await bumpRoomRev(db, roomId);
+  await notify(rev);
+}
+
+/**
+ * Final aggregation (pure code): facts from verdicts, logic from the per-round
+ * judge rows, fallacy deductions from per-turn analyses -> totals + winner.
+ * Runs piggybacked on sync once the debate is finished and every AI job is done.
+ */
+export async function finalizeDebate(db: Db, roomId: string, notify: NotifyFn): Promise<void> {
+  const room = (await db.select().from(rooms).where(eq(rooms.id, roomId)).limit(1))[0];
+  if (!room || room.status !== "finished") return;
+  const existingFinal = await db
+    .select()
+    .from(scoresTable)
+    .where(and(eq(scoresTable.roomId, roomId), eq(scoresTable.kind, "final")));
+  if (existingFinal.length > 0) return;
+
+  const roomClaims = await loadClaimsForRoom(db, roomId);
+  const roomTurns = (await db.select().from(turns).where(eq(turns.roomId, roomId))).sort(
+    (a, b) => a.turnNumber - b.turnNumber
+  );
+  const roundRows = await db
+    .select()
+    .from(scoresTable)
+    .where(and(eq(scoresTable.roomId, roomId), eq(scoresTable.kind, "round")));
+
+  const totals: Record<"for" | "against", ReturnType<typeof aggregateSide>> = {
+    for: null as never,
+    against: null as never,
+  };
+  const factsBreakdowns: Record<string, string> = {};
+  for (const side of ["for", "against"] as const) {
+    const sideClaims = roomClaims.filter(
+      (c) => c.turnId && roomTurns.some((t) => t.id === c.turnId && t.side === side)
+    );
+    factsBreakdowns[side] = computeFactsScore(sideClaims).breakdown;
+    const fallacies = roomTurns
+      .filter((t) => t.side === side)
+      .flatMap((t) => parseFallacies(t.fallaciesJson));
+    const rowsForSide = roundRows
+      .filter((r) => r.side === side && r.logicStructure != null && r.logicRebuttal != null)
+      .sort((a, b) => (a.round ?? 0) - (b.round ?? 0))
+      .map((r) => ({ structure: r.logicStructure ?? 0, rebuttal: r.logicRebuttal ?? 0, notes: "" }));
+    totals[side] = aggregateSide({ claims: sideClaims, fallacies, roundJudgeRows: rowsForSide });
+  }
+
+  await db.delete(scoresTable).where(and(eq(scoresTable.roomId, roomId), eq(scoresTable.kind, "final")));
+  for (const side of ["for", "against"] as const) {
+    const t = totals[side];
+    await db.insert(scoresTable).values({
+      id: crypto.randomUUID(),
+      roomId,
+      side,
+      kind: "final",
+      round: null,
+      facts: t.facts,
+      logicStructure: t.logicStructure,
+      logicRebuttal: t.logicRebuttal,
+      logicFallacies: t.logicFallacies,
+      total: t.total,
+      breakdownJson: JSON.stringify({ factsBreakdown: factsBreakdowns[side] }),
+      createdAt: Date.now(),
+    });
+  }
+
+  // Winner: keep an existing forfeit winner; otherwise totals decide (tie = draw).
+  if (!room.winnerSide) {
+    const winner = winnerFromTotals(totals.for.total, totals.against.total);
+    await db.update(rooms).set({ winnerSide: winner, updatedAt: Date.now() }).where(eq(rooms.id, roomId));
+  }
+  const rev = await bumpRoomRev(db, roomId);
+  await notify(rev);
 }

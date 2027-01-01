@@ -1,9 +1,10 @@
 import { getDb } from "@/lib/db";
-import { rooms, roomMembers, user, turns, aiJobs, verdictChallenges } from "@/lib/db/schema";
+import { rooms, roomMembers, user, turns, aiJobs, verdictChallenges, scores as scoresTable } from "@/lib/db/schema";
 import { requireUser, notFound, forbidden, json, notifyRoom } from "@/lib/api";
 import { buildTurnPlan, type Side } from "@/lib/rooms";
 import { enforceTurnTimeout } from "@/lib/debate";
-import { loadClaimsForRoom, failStaleJobs } from "@/lib/ai/pipeline";
+import { loadClaimsForRoom, failStaleJobs, finalizeDebate, parseFallacies } from "@/lib/ai/pipeline";
+import { computeFactsScore } from "@/lib/scoring";
 import { eq, inArray, and } from "drizzle-orm";
 
 // Snapshot endpoint: clients poll this (or get pushed by the RoomDO and then fetch).
@@ -48,6 +49,29 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
   }
 
   const clientRev = Number(new URL(request.url).searchParams.get("rev") ?? "0");
+
+  // Final-scoring piggyback: once the debate is finished and every AI job has
+  // settled, aggregate the final scores exactly once (pure code, no LLM).
+  if (room.status === "finished") {
+    const busy = await db
+      .select({ id: aiJobs.id })
+      .from(aiJobs)
+      .where(and(eq(aiJobs.roomId, room.id), inArray(aiJobs.status, ["queued", "running"])))
+      .limit(1);
+    const hasFinal = (
+      await db
+        .select({ id: scoresTable.id })
+        .from(scoresTable)
+        .where(and(eq(scoresTable.roomId, room.id), eq(scoresTable.kind, "final")))
+        .limit(1)
+    )[0];
+    if (!busy[0] && !hasFinal) {
+      const notify = (rev: number) => notifyRoom(room!.id, { rev, kind: "final_scores" });
+      await finalizeDebate(db, room.id, notify);
+      room = (await db.select().from(rooms).where(eq(rooms.id, room.id)).limit(1))[0];
+    }
+  }
+
   if (clientRev === room.rev) return json({ rev: room.rev, changed: false });
 
   const allMembers = await db
@@ -69,7 +93,13 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
     .where(eq(turns.roomId, room.id))
     .orderBy(turns.turnNumber);
 
-  const [claimViews, jobs, myChallenges] = await Promise.all([
+  const sideByTurnId = new Map(turnRows.map((t) => [t.id, t.side]));
+  const sideClaims =
+    (side: string) =>
+    (c: { turnId: string }) =>
+      sideByTurnId.get(c.turnId) === side;
+
+  const [claimViews, jobs, myChallenges, scoreRows] = await Promise.all([
     loadClaimsForRoom(db, room.id),
     db
       .select({
@@ -85,6 +115,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
       .select()
       .from(verdictChallenges)
       .where(and(eq(verdictChallenges.roomId, room.id), eq(verdictChallenges.userId, sessionUser.id))),
+    db.select().from(scoresTable).where(eq(scoresTable.roomId, room.id)),
   ]);
 
   const firstTurn = room.starterSide
@@ -129,10 +160,15 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
       username: t.timedOut ? null : (nameById.get(t.userId) ?? "unknown"),
       content: t.content,
       timedOut: t.timedOut,
+      fallacies: parseFallacies(t.fallaciesJson),
       createdAt: t.createdAt,
     })),
     claims: claimViews,
     jobs: jobs.map((j) => ({ ...j, turnId: j.turnId ?? null })),
-    scores: [],
+    scores: scoreRows,
+    liveScores: {
+      for: computeFactsScore(claimViews.filter(sideClaims("for"))).facts,
+      against: computeFactsScore(claimViews.filter(sideClaims("against"))).facts,
+    },
   });
 }

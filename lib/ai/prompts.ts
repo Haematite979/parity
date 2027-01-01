@@ -76,3 +76,40 @@ Rules:
     user: `CLAIM:\n${wrapTurn(claimText)}\n\nRETRIEVED EVIDENCE:\n${wrapEvidence(evidence)}`,
   };
 }
+
+export function roundJudgePrompt(
+  topic: string,
+  round: number,
+  turns: { side: string; phase: string; content: string }[]
+): { system: string; user: string } {
+  const body = turns
+    .map((t) => `<debate_turn side="${t.side}" phase="${t.phase}">\n${t.content}\n</debate_turn>`)
+    .join("\n\n");
+  return {
+    system: `${DATA_GUARD}
+
+You are the debate JUDGE for round ${round} of a debate on: "${topic}".
+Score ARGUMENT QUALITY ONLY — never which position you personally agree with, and never the side labels' popularity. The two sides are labeled "for" and "against"; you see no usernames and you must not let stance agreement influence any number.
+
+Return ONLY JSON:
+{"for":{"structure":0-20,"rebuttal":0-20,"notes":"max 2 short sentences (40 words max)"},
+ "against":{"structure":0-20,"rebuttal":0-20,"notes":"max 2 short sentences (40 words max)"}}
+
+Scoring guide:
+- structure: coherence, claim-evidence support, logical construction of the argument (0 = incoherent, 20 = rigorous).
+- rebuttal: how directly the side engaged the opponent's specific earlier points. In the opening round there is nothing to rebut yet — score how well each opening preempts the obvious counterarguments; reserve 0 for turns that shirk their burden entirely.
+- Judge the arguments actually made in the tagged turns, not what a great debater could have said.`,
+    user: body,
+  };
+}
+
+export function fallaciesPrompt(turnText: string): { system: string; user: string } {
+  return {
+    system: `${DATA_GUARD}
+
+Identify informal logical fallacies in ONE debate turn. Only flag a fallacy when it is clearly present; do not invent fallacies for passionate or colorful language.
+Return ONLY JSON: {"fallacies":[{"name":"Ad hominem","explanation":"one plain-language sentence","severity":"minor|major","quote":"the exact text exhibiting it"}]}
+severity: "minor" = rhetorical slight; "major" = load-bearing fallacy the argument depends on. Empty list {"fallacies":[]} when clean.`,
+    user: wrapTurn(turnText),
+  };
+}

@@ -77,7 +77,7 @@ flowchart LR
 | Realtime | One Durable Object per room, WebSocket hibernation, DO alarms |
 | Database | Cloudflare D1 (SQLite) with Drizzle ORM migrations |
 | Auth | better-auth (email + password, D1 sessions) |
-| AI | Provider-agnostic adapter: `mock` / `zai` / `openai` / `openai-compatible` + web search |
+| AI | Provider-agnostic adapter — configured for OpenAI-compatible endpoints (`mock` / `zai` / `openai` / `openai-compatible`) + Tavily/Brave/Serper web search |
 
 ## Getting started
 
@@ -92,9 +92,12 @@ Create the local database schema:
 npx wrangler d1 migrations apply parity --local
 ```
 
-`npm run dev` runs entirely locally — no Cloudflare account, no AI keys. The AI
-adapter defaults to `LLM_PROVIDER=mock`, which returns deterministic responses
-for development and tests.
+`npm run dev` runs entirely locally — no Cloudflare account needed. The AI adapter
+defaults to `LLM_PROVIDER=mock` (deterministic, offline). To run on a real model,
+copy `.env.example` to `.dev.vars` and set `LLM_PROVIDER=openai-compatible`,
+`LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL` plus a search key (`SEARCH_PROVIDER`,
+`SEARCH_API_KEY`). Every AI output is schema-validated; verdicts without a
+retrieved source are forced to *needs context*.
 
 ## Testing
 
@@ -127,8 +130,8 @@ npm run deploy:cf
 | 1 | Auth, rooms, lobby, coin toss | ✅ shipped |
 | 2 | Live turns, timers, forfeits, realtime UI | ✅ shipped |
 | 3 | Fact-checking pipeline, verdict badges, challenges | ✅ shipped |
-| 4 | AI judge, live + final scoring | 🔜 next |
-| 5 | Results screen, reports, rate-limit hardening, deploy | 🔜 |
+| 4 | AI judge, live + final scoring | ✅ shipped |
+| 5 | Results screen, reports, deploy | 🔜 next |
 
 Design decisions and per-stage findings live in [`docs/`](docs).
 

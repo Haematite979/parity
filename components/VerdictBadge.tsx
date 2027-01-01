@@ -27,7 +27,7 @@ interface Visual {
 
 // Presentation-only: hide mock-provider claim markers in submitted text.
 export function displayContent(text: string): string {
-  return text.replace(/\[\[(claim|opinion|prediction):([^\]]+)\]\]/gi, (_m, _k, inner) => inner);
+  return text.replace(/\[\[(claim|opinion|prediction):([^\]]+)\]\]/gi, (_m, _k, inner) => inner).replace(/\[\[fallacy:[^\]]*\]\]/gi, "");
 }
 
 // verdict -> ParityMark state mapping (semantic colors come from the mark's CSS)

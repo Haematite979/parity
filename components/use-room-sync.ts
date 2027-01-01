@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+export interface SyncFallacy {
+  name: string;
+  explanation: string;
+  severity: "minor" | "major";
+  quote?: string;
+}
+
 export interface SyncTurn {
   id: string;
   turnNumber: number;
@@ -11,7 +18,21 @@ export interface SyncTurn {
   username: string | null;
   content: string | null;
   timedOut: boolean;
+  fallacies: SyncFallacy[];
   createdAt: number;
+}
+
+export interface SyncScoreRow {
+  id: string;
+  side: string;
+  kind: string;
+  round: number | null;
+  facts: number | null;
+  logicStructure: number | null;
+  logicRebuttal: number | null;
+  logicFallacies: number | null;
+  total: number | null;
+  breakdownJson: string | null;
 }
 
 export interface SyncClaim {
@@ -60,7 +81,8 @@ export interface SyncSnapshot {
   turns: SyncTurn[];
   claims: SyncClaim[];
   jobs: SyncJob[];
-  scores: unknown[];
+  scores: SyncScoreRow[];
+  liveScores: { for: number; against: number };
 }
 
 /**

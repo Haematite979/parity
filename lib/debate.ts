@@ -63,6 +63,7 @@ export async function enforceTurnTimeout(
       userId: "", // no author; resolved in UI as "timed out"
       content: null,
       timedOut: true,
+      fallaciesJson: null,
       createdAt: now,
     });
   }
@@ -168,6 +169,7 @@ export async function submitTurn(
     userId,
     content,
     timedOut: false,
+    fallaciesJson: null,
     createdAt: now,
   };
   try {

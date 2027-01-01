@@ -3,13 +3,17 @@
 // and SEARCH_PROVIDER (tavily | brave | serper) + SEARCH_API_KEY.
 import {
   type AIProvider,
+  type FallacyItem,
+  type JudgeTurnInput,
+  type RoundJudgeOutput,
   type Evidence,
   type ExtractedClaim,
   type VerdictResult,
   parseExtraction,
   parseVerdict,
 } from "./provider";
-import { extractionPrompt, searchQueryPrompt, verifyPrompt } from "./prompts";
+import { extractionPrompt, fallaciesPrompt, roundJudgePrompt, searchQueryPrompt, verifyPrompt } from "./prompts";
+import { validateFallacies, validateJudgeRoundOutput } from "../scoring";
 
 interface ChatEnv {
   LLM_API_BASE?: string;
@@ -46,9 +50,16 @@ async function chatJson(
   if (!res.ok) {
     throw new Error(`LLM API ${res.status}: ${(await res.text()).slice(0, 300)}`);
   }
-  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string }; finish_reason?: string }[];
+  };
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error("LLM API: empty completion");
+  // Truncated JSON (finish_reason=length) is useless downstream -- surface it
+  // so the caller's retry (with an escalated cap) can recover.
+  if (data.choices?.[0]?.finish_reason === "length") {
+    throw new Error("LLM API: completion truncated (length)");
+  }
   return content;
 }
 
@@ -122,7 +133,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     const p = extractionPrompt(turnText, priorClaimTexts);
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return parseExtraction(await chatJson(this.env, p.system, p.user, 900));
+        return parseExtraction(await chatJson(this.env, p.system, p.user, attempt === 0 ? 900 : 2200));
       } catch (e) {
         if (attempt === 1) throw e;
       }
@@ -157,6 +168,33 @@ export class OpenAICompatibleProvider implements AIProvider {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         return parseVerdict(await chatJson(this.env, p.system, p.user, 600));
+      } catch (e) {
+        if (attempt === 1) throw e;
+      }
+    }
+    throw new Error("unreachable");
+  }
+
+  // ---- Stage 4: judge + fallacies ----
+  async judgeRound(topic: string, round: number, turns: JudgeTurnInput[]): Promise<RoundJudgeOutput> {
+    const p = roundJudgePrompt(topic, round, turns);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const raw = await chatJson(this.env, p.system, p.user, attempt === 0 ? 2000 : 3000);
+        return validateJudgeRoundOutput(raw);
+      } catch (e) {
+        if (attempt === 1) throw e;
+      }
+    }
+    throw new Error("unreachable");
+  }
+
+  async detectFallacies(turnText: string): Promise<FallacyItem[]> {
+    const p = fallaciesPrompt(turnText);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const raw = await chatJson(this.env, p.system, p.user, attempt === 0 ? 900 : 1600);
+        return validateFallacies(raw);
       } catch (e) {
         if (attempt === 1) throw e;
       }

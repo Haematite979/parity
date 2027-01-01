@@ -29,7 +29,7 @@ const phaseLabel: Record<string, string> = {
 // Presentation-only: hide the mock-provider claim markers in submitted text
 // (a real provider never sees these; content itself is never rewritten).
 function displayContent(text: string): string {
-  return text.replace(/\[\[(claim|opinion|prediction):([^\]]+)\]\]/gi, (_m, _k, inner) => inner);
+  return text.replace(/\[\[(claim|opinion|prediction):([^\]]+)\]\]/gi, (_m, _k, inner) => inner).replace(/\[\[fallacy:[^\]]*\]\]/gi, "");
 }
 
 function TimerBar({ deadline, totalSeconds }: { deadline: number; totalSeconds: number }) {
@@ -70,6 +70,9 @@ function ScorePills({ snap }: { snap: SyncSnapshot }) {
     <div className="flex items-center gap-2 text-xs">
       {(["for", "against"] as const).map((side) => {
         const seat = snap.members.find((m) => m.role === side);
+        const finalRow = snap.scores.find((s) => s.kind === "final" && s.side === side);
+        const value = finalRow?.total ?? snap.liveScores[side];
+        const label = finalRow ? "pts" : "facts";
         return (
           <span
             key={side}
@@ -77,7 +80,12 @@ function ScorePills({ snap }: { snap: SyncSnapshot }) {
           >
             {sideCls[side].label}
             {seat && <span className="font-normal opacity-80">@{seat.username}</span>}
-            <span className="rounded-full bg-slate-950/60 px-1.5 py-0.5 font-mono">—</span>
+            <span
+              className="rounded-full bg-slate-950/60 px-1.5 py-0.5 font-mono"
+              title={finalRow ? "Final total (facts + logic)" : "Live facts score"}
+            >
+              {value.toFixed(1)} {label}
+            </span>
           </span>
         );
       })}
@@ -108,6 +116,9 @@ export default function DebateRoom({ code }: { code: string }) {
     }
     return map;
   }, [snap]);
+
+  const finalFor = snap?.scores.find((s) => s.kind === "final" && s.side === "for") ?? null;
+  const finalAgainst = snap?.scores.find((s) => s.kind === "final" && s.side === "against") ?? null;
 
   const activeMeta = useMemo(() => {
     if (!snap) return null;
@@ -264,6 +275,18 @@ export default function DebateRoom({ code }: { code: string }) {
                   onChallenge={challenge}
                 />
               ))}
+              {t.fallacies.length > 0 && (
+                <div className="ml-3 space-y-1">
+                  {t.fallacies.map((f, i) => (
+                    <p key={i} className="text-xs text-amber-300/90">
+                      <span className="font-semibold">
+                        Fallacy: {f.name} ({f.severity})
+                      </span>
+                      {f.explanation && <span className="text-slate-400"> — {f.explanation}</span>}
+                    </p>
+                  ))}
+                </div>
+              )}
               {claimsByTurn.get(t.id)?.some((c) => c.status === "checking") && (
                 <p className="ml-3 text-[10px] uppercase tracking-wide text-slate-600">
                   verdicts stream in as each claim is checked…
@@ -313,14 +336,36 @@ export default function DebateRoom({ code }: { code: string }) {
       {room.status === "finished" && (
         <div className="rounded-2xl border border-indigo-500/40 bg-indigo-500/5 p-5 text-center">
           <p className="text-sm uppercase tracking-widest text-indigo-300">Debate complete</p>
-          <p className="mt-1 font-bold">
-            {room.winnerSide
-              ? `Forfeit — ${sideCls[room.winnerSide as "for" | "against"].label} wins`
-              : "Draw pending judge scoring (Stage 4)"}
-          </p>
-          <p className="mt-2 text-sm text-slate-500">
-            Results screen with the full score breakdown lands in Stage 4.
-          </p>
+          {finalFor && finalAgainst ? (
+            <>
+              <p className="mt-1 text-xl font-bold">
+                {room.winnerSide
+                  ? `${sideCls[room.winnerSide as "for" | "against"].label} wins ${(finalFor.total ?? 0).toFixed(1)}–${(finalAgainst.total ?? 0).toFixed(1)}`
+                  : `Draw — ${(finalFor.total ?? 0).toFixed(1)}–${(finalAgainst.total ?? 0).toFixed(1)}`}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                {sideCls.for.label}: facts {finalFor.facts?.toFixed(1)} · logic{" "}
+                {((finalFor.logicStructure ?? 0) + (finalFor.logicRebuttal ?? 0) + (finalFor.logicFallacies ?? 0)).toFixed(1)}
+                {"  |  "}
+                {sideCls.against.label}: facts {finalAgainst.facts?.toFixed(1)} · logic{" "}
+                {((finalAgainst.logicStructure ?? 0) + (finalAgainst.logicRebuttal ?? 0) + (finalAgainst.logicFallacies ?? 0)).toFixed(1)}
+              </p>
+              <p className="mt-2 text-sm text-slate-500">
+                Full results screen with judge notes lands in Stage 5.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 font-bold">
+                {room.winnerSide
+                  ? `Forfeit — ${sideCls[room.winnerSide as "for" | "against"].label} wins`
+                  : "Final scores are being tallied…"}
+              </p>
+              <p className="mt-2 text-sm text-slate-500">
+                Waiting for remaining AI jobs before the totals are locked in.
+              </p>
+            </>
+          )}
         </div>
       )}
 

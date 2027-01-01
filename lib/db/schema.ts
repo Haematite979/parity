@@ -104,6 +104,7 @@ export const turns = sqliteTable(
     userId: text("user_id").notNull(),
     content: text("content"), // null when timed out
     timedOut: integer("timed_out", { mode: "boolean" }).notNull().default(false),
+    fallaciesJson: text("fallacies_json"), // [{name, explanation, severity, quote}]
     createdAt: integer("created_at").notNull(),
   },
   (t) => [uniqueIndex("turns_room_number").on(t.roomId, t.turnNumber)]

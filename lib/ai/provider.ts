@@ -36,6 +36,8 @@ export interface AIProvider {
   buildSearchQuery(claimText: string): Promise<string>;
   search(query: string): Promise<Evidence[]>;
   verifyClaim(claimText: string, evidence: Evidence[], opts?: VerifyOptions): Promise<VerdictResult>;
+  judgeRound(topic: string, round: number, turns: JudgeTurnInput[]): Promise<RoundJudgeOutput>;
+  detectFallacies(turnText: string): Promise<FallacyItem[]>;
 }
 
 export const MAX_CLAIMS_PER_TURN = 6;
@@ -49,11 +51,27 @@ export function normalizeClaim(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Real chat models frequently wrap JSON in markdown fences (```json ... ```)
+ * or add prose around it. Tolerate both — the schema validation below remains
+ * the strict gate.
+ */
+export function stripJsonFences(raw: string): string {
+  const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) return fence[1].trim();
+  const first = raw.search(/[{[]/);
+  if (first > 0) {
+    const last = Math.max(raw.lastIndexOf("}"), raw.lastIndexOf("]"));
+    if (last > first) return raw.slice(first, last + 1);
+  }
+  return raw.trim();
+}
+
 /** Strict shape validation — the JSON schema gate. Throws on malformed output. */
 export function parseExtraction(raw: string): ExtractedClaim[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(stripJsonFences(raw));
   } catch {
     throw new Error("extraction: invalid JSON");
   }
@@ -81,7 +99,7 @@ export function parseExtraction(raw: string): ExtractedClaim[] {
 export function parseVerdict(raw: string): VerdictResult {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(stripJsonFences(raw));
   } catch {
     throw new Error("verdict: invalid JSON");
   }
@@ -110,4 +128,30 @@ export function parseVerdict(raw: string): VerdictResult {
     sources,
     relevance: clampRelevance(v.relevance),
   };
+}
+
+// ---- Judge + fallacy detection (Stage 4) ----
+
+export interface FallacyItem {
+  name: string;
+  explanation: string;
+  severity: "minor" | "major";
+  quote?: string;
+}
+
+export interface JudgeSideScore {
+  structure: number;
+  rebuttal: number;
+  notes: string;
+}
+
+export interface RoundJudgeOutput {
+  for: JudgeSideScore;
+  against: JudgeSideScore;
+}
+
+export interface JudgeTurnInput {
+  side: string;
+  phase: string;
+  content: string;
 }
