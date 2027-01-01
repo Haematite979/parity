@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { rooms, roomMembers } from "@/lib/db/schema";
 import { requireUser, json, badRequest } from "@/lib/api";
 import { generateRoomCode, validateRoomSettings, type Side } from "@/lib/rooms";
+import { rateLimit } from "@/lib/ratelimit";
 import { eq, inArray } from "drizzle-orm";
 
 // Create a room
@@ -13,7 +14,10 @@ export async function POST(request: Request) {
   if (!body) return badRequest("Invalid JSON body");
   const err = validateRoomSettings(body);
   if (err) return badRequest(err);
-  // TODO(Stage 5): rate-limit room creation (10/hour/user)
+
+  // 10 rooms per hour per user (creation spam guard; rematch shares the budget).
+  const allowed = await rateLimit(getDb(), `create-room:${user.id}`, 60 * 60 * 1000, 10);
+  if (!allowed) return json({ error: "Room creation limit reached (10 per hour)" }, 429);
 
   const db = getDb();
   const now = Date.now();

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import DebateRoom from "./DebateRoom";
+import ResultsScreen from "./ResultsScreen";
+import ReportDialog from "./ReportDialog";
 
 interface SyncSnapshot {
   rev: number;
@@ -112,15 +114,36 @@ export default function RoomLobby({ code }: { code: string }) {
   const { room, members, me } = snap;
   const started = room.status !== "lobby";
 
-  // Debate in progress (or finished): hand over to the live debate view.
+  // Finished: results screen (breakdown, verdict stats, rematch).
+  if (room.status === "finished") {
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+        <header className="mb-6 flex items-start justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+              Room {room.code}
+            </p>
+            <h1 className="mt-1 text-2xl font-bold leading-snug">{room.topic}</h1>
+          </div>
+          <ReportDialog code={room.code} />
+        </header>
+        <ResultsScreen code={room.code} />
+      </main>
+    );
+  }
+
+  // Active: hand over to the live debate view.
   if (started) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-        <header className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-            Room {room.code}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold leading-snug">{room.topic}</h1>
+        <header className="mb-6 flex items-start justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+              Room {room.code}
+            </p>
+            <h1 className="mt-1 text-2xl font-bold leading-snug">{room.topic}</h1>
+          </div>
+          <ReportDialog code={room.code} />
         </header>
         <DebateRoom code={room.code} />
       </main>

@@ -124,6 +124,9 @@ npm run deploy:cf
 
 ## Project status
 
+All five stages shipped: realtime debates, AI fact-checking, judge scoring, results.
+See [DEPLOY.md](DEPLOY.md) to put it on your own Cloudflare account.
+
 | Stage | Scope | Status |
 | --- | --- | --- |
 | 0 | WebSocket / Durable Object spike | ✅ shipped |
@@ -131,7 +134,7 @@ npm run deploy:cf
 | 2 | Live turns, timers, forfeits, realtime UI | ✅ shipped |
 | 3 | Fact-checking pipeline, verdict badges, challenges | ✅ shipped |
 | 4 | AI judge, live + final scoring | ✅ shipped |
-| 5 | Results screen, reports, deploy | 🔜 next |
+| 5 | Results screen, reports, rematch, rate limits | ✅ shipped |
 
 Design decisions and per-stage findings live in [`docs/`](docs).
 
