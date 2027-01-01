@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getEnv } from "./db";
 import { getSessionUser, type SessionUser } from "./auth";
 import { getDb } from "./db";
@@ -62,4 +63,44 @@ export async function notifyRoom(
   } catch {
     // DO notify is best-effort; clients also poll /sync as a fallback.
   }
+}
+
+/**
+ * Build a DO notifier that is SAFE to call after the response ends: the env
+ * binding and stub are captured while the request context (AsyncLocalStorage)
+ * is still alive — getCloudflareContext() inside a waitUntil callback throws.
+ */
+export function makeRoomNotifier(roomId: string): (rev: number, alarmAt?: number) => Promise<void> {
+  const env = getEnv();
+  const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(roomId));
+  return async (rev, alarmAt) => {
+    try {
+      await stub.fetch(
+        new Request("https://do/notify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ rev, alarmAt, kind: "pipeline" }),
+        })
+      );
+    } catch {
+      // best-effort; clients also poll /sync
+    }
+  };
+}
+
+/**
+ * Run async work after the response is sent. Uses waitUntil on Workers (keeps
+ * the isolate alive for the AI job); falls back to fire-and-forget in dev.
+ */
+export function runInBackground(fn: () => Promise<void>): void {
+  try {
+    const ctx = getCloudflareContext()?.ctx;
+    if (ctx?.waitUntil) {
+      ctx.waitUntil(fn());
+      return;
+    }
+  } catch {
+    // fall through to fire-and-forget
+  }
+  void fn();
 }

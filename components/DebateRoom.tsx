@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRoomSync, type SyncSnapshot } from "./use-room-sync";
 import ParityMark from "./ParityMark";
+import VerdictBadge, { type ClaimView } from "./VerdictBadge";
 
 const sideCls = {
   for: {
@@ -24,6 +25,12 @@ const phaseLabel: Record<string, string> = {
   rebuttal: "Rebuttal",
   closing: "Closing",
 };
+
+// Presentation-only: hide the mock-provider claim markers in submitted text
+// (a real provider never sees these; content itself is never rewritten).
+function displayContent(text: string): string {
+  return text.replace(/\[\[(claim|opinion|prediction):([^\]]+)\]\]/gi, (_m, _k, inner) => inner);
+}
 
 function TimerBar({ deadline, totalSeconds }: { deadline: number; totalSeconds: number }) {
   const [now, setNow] = useState(() => Date.now());
@@ -84,6 +91,24 @@ export default function DebateRoom({ code }: { code: string }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const claimsByTurn = useMemo(() => {
+    const map = new Map<string, ClaimView[]>();
+    for (const c of snap?.claims ?? []) {
+      const list = map.get(c.turnId) ?? [];
+      list.push(c);
+      map.set(c.turnId, list);
+    }
+    return map;
+  }, [snap]);
+
+  const factcheckJobByTurn = useMemo(() => {
+    const map = new Map<string, SyncSnapshot["jobs"][number]>();
+    for (const j of snap?.jobs ?? []) {
+      if (j.type === "factcheck" && j.turnId) map.set(j.turnId, j);
+    }
+    return map;
+  }, [snap]);
+
   const activeMeta = useMemo(() => {
     if (!snap) return null;
     const total = snap.room.rounds * 2;
@@ -127,6 +152,35 @@ export default function DebateRoom({ code }: { code: string }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  const isDebater = me.role === "for" || me.role === "against";
+  const canChallenge = isDebater && (snap?.me.challengesLeft ?? 0) > 0;
+
+  async function challenge(claimId: string) {
+    setNotice(null);
+    const res = await fetch(`/api/claims/${claimId}/challenge`, { method: "POST" });
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) {
+      setNotice(data.error ?? `Challenge failed (${res.status})`);
+      return;
+    }
+    await refresh();
+  }
+
+  async function retryFactCheck(turnId: string) {
+    setNotice(null);
+    const res = await fetch("/api/factcheck/retry", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ turnId }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) {
+      setNotice(data.error ?? `Retry failed (${res.status})`);
+      return;
+    }
+    await refresh();
   }
 
   return (
@@ -198,13 +252,54 @@ export default function DebateRoom({ code }: { code: string }) {
               <p className="italic text-slate-500">No response submitted before the deadline.</p>
             ) : (
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
-                {t.content}
+                {displayContent(t.content ?? "")}
               </p>
             )}
-            <p className="mt-2 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-slate-600">
-              <ParityMark size={11} state="idle" tone="monochrome" decorative />
-              fact-check lands here (Stage 3)
-            </p>
+            <div className="mt-2.5 space-y-2">
+              {(claimsByTurn.get(t.id) ?? []).map((c) => (
+                <VerdictBadge
+                  key={c.id}
+                  claim={c}
+                  canChallenge={canChallenge}
+                  onChallenge={challenge}
+                />
+              ))}
+              {claimsByTurn.get(t.id)?.some((c) => c.status === "checking") && (
+                <p className="ml-3 text-[10px] uppercase tracking-wide text-slate-600">
+                  verdicts stream in as each claim is checked…
+                </p>
+              )}
+              {(() => {
+                const claims = claimsByTurn.get(t.id) ?? [];
+                const job = factcheckJobByTurn.get(t.id);
+                const anyFailed = claims.some((c) => c.status === "failed");
+                if (anyFailed || job?.status === "failed") {
+                  return (
+                    <div className="ml-3 flex items-center gap-2">
+                      <span className="text-[10px] uppercase tracking-wide text-rose-400">
+                        fact-check failed
+                      </span>
+                      {isDebater && (
+                        <button
+                          onClick={() => retryFactCheck(t.id)}
+                          className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] text-slate-300 transition hover:border-sky-500 hover:text-sky-300"
+                        >
+                          Retry
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+                if (claims.length === 0 && !t.timedOut && job?.status === "done") {
+                  return (
+                    <p className="ml-3 text-[10px] uppercase tracking-wide text-slate-600">
+                      no checkable claims detected
+                    </p>
+                  );
+                }
+                return null;
+              })()}
+            </div>
           </li>
         ))}
         {turns.length === 0 && (

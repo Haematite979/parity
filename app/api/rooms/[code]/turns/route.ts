@@ -1,8 +1,9 @@
 import { getDb } from "@/lib/db";
 import { rooms, rateLimits, aiJobs } from "@/lib/db/schema";
-import { requireUser, badRequest, notFound, json, notifyRoom } from "@/lib/api";
+import { requireUser, badRequest, notFound, json, notifyRoom, runInBackground, makeRoomNotifier } from "@/lib/api";
 import { submitTurn } from "@/lib/debate";
 import { moderateDebateText } from "@/lib/ai/moderation";
+import { processFactCheck } from "@/lib/ai/pipeline";
 import { eq } from "drizzle-orm";
 
 const SUBMIT_COOLDOWN_MS = 2000;
@@ -66,7 +67,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ code: stri
     .values({ key, windowStart: Date.now(), count: 1 })
     .onConflictDoUpdate({ target: rateLimits.key, set: { windowStart: Date.now(), count: 1 } });
 
-  // TODO(Stage 3): enqueue fact-check + fallacy jobs for the submitted turn.
+  // Kick off the fact-check pipeline in the background (waitUntil on Workers).
+  // The notifier captures the DO stub now -- request-scoped env access is dead
+  // inside waitUntil callbacks.
+  const turnId = result.turn!.id;
+  const pipelineNotify = makeRoomNotifier(room.id);
+  runInBackground(() => processFactCheck(db, room.id, turnId, pipelineNotify));
+
   return json(
     {
       turn: result.turn,

@@ -133,5 +133,4 @@ VerdictBadge: True green, False red, Misleading orange, Unverifiable gray, Opini
 LLM/search keys by Stage 3 (or keep mock); Cloudflare account at Stage 5
 (`wrangler login`, `wrangler d1 create`, `npm run deploy`, secrets).
 
-**Layout:** the repository root IS the Next.js app (`app/` in the workspace);
-WebSocket/e2e test scripts in `tests/`, plan + per-stage findings in `docs/`.
+**Layout:** app in `app/`, spike/e2e scripts in `scripts/`, plan in `docs/PLAN.md`.

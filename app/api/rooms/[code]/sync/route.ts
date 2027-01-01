@@ -1,14 +1,15 @@
 import { getDb } from "@/lib/db";
-import { rooms, roomMembers, user, turns } from "@/lib/db/schema";
+import { rooms, roomMembers, user, turns, aiJobs, verdictChallenges } from "@/lib/db/schema";
 import { requireUser, notFound, forbidden, json, notifyRoom } from "@/lib/api";
 import { buildTurnPlan, type Side } from "@/lib/rooms";
 import { enforceTurnTimeout } from "@/lib/debate";
-import { eq, inArray } from "drizzle-orm";
+import { loadClaimsForRoom, failStaleJobs } from "@/lib/ai/pipeline";
+import { eq, inArray, and } from "drizzle-orm";
 
 // Snapshot endpoint: clients poll this (or get pushed by the RoomDO and then fetch).
 // Returns the full small room state when the revision changed.
-// Also piggybacks turn-deadline enforcement: if the deadline passed, the server
-// advances the debate before snapshotting, so any open client self-heals the room.
+// Also piggybacks turn-deadline enforcement (any open client self-heals the room)
+// and the AI job watchdog (stuck jobs -> failed -> retryable).
 export async function GET(request: Request, ctx: { params: Promise<{ code: string }> }) {
   const sessionUser = await requireUser(request);
   if (sessionUser instanceof Response) return sessionUser;
@@ -37,9 +38,13 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
   ) {
     const notify = (rev: number) => notifyRoom(room!.id, { rev, kind: "turn_timeout" });
     await enforceTurnTimeout(db, room.id, notify);
-    room = (
-      await db.select().from(rooms).where(eq(rooms.id, room.id)).limit(1)
-    )[0];
+    room = (await db.select().from(rooms).where(eq(rooms.id, room.id)).limit(1))[0];
+  }
+  // Watchdog piggyback: AI jobs stuck running -> failed -> retryable.
+  {
+    const notify = (rev: number) => notifyRoom(room!.id, { rev, kind: "watchdog" });
+    await failStaleJobs(db, room.id, notify);
+    room = (await db.select().from(rooms).where(eq(rooms.id, room.id)).limit(1))[0];
   }
 
   const clientRev = Number(new URL(request.url).searchParams.get("rev") ?? "0");
@@ -63,6 +68,24 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
     .from(turns)
     .where(eq(turns.roomId, room.id))
     .orderBy(turns.turnNumber);
+
+  const [claimViews, jobs, myChallenges] = await Promise.all([
+    loadClaimsForRoom(db, room.id),
+    db
+      .select({
+        id: aiJobs.id,
+        turnId: aiJobs.turnId,
+        type: aiJobs.type,
+        status: aiJobs.status,
+        error: aiJobs.error,
+      })
+      .from(aiJobs)
+      .where(eq(aiJobs.roomId, room.id)),
+    db
+      .select()
+      .from(verdictChallenges)
+      .where(and(eq(verdictChallenges.roomId, room.id), eq(verdictChallenges.userId, sessionUser.id))),
+  ]);
 
   const firstTurn = room.starterSide
     ? buildTurnPlan(room.rounds, room.starterSide as Side)[0]
@@ -90,9 +113,15 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
       username: nameById.get(m.userId) ?? "unknown",
       ready: m.ready,
     })),
-    me: { role: member.role, ready: member.ready, username: sessionUser.username },
+    me: {
+      role: member.role,
+      ready: member.ready,
+      username: sessionUser.username,
+      challengesLeft: Math.max(0, 1 - myChallenges.length),
+    },
     firstTurn,
     turns: turnRows.map((t) => ({
+      id: t.id,
       turnNumber: t.turnNumber,
       round: t.round,
       phase: t.phase,
@@ -102,7 +131,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ code: strin
       timedOut: t.timedOut,
       createdAt: t.createdAt,
     })),
-    claims: [],
+    claims: claimViews,
+    jobs: jobs.map((j) => ({ ...j, turnId: j.turnId ?? null })),
     scores: [],
   });
 }

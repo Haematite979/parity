@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface SyncTurn {
+  id: string;
   turnNumber: number;
   round: number;
   phase: string;
@@ -11,6 +12,29 @@ export interface SyncTurn {
   content: string | null;
   timedOut: boolean;
   createdAt: number;
+}
+
+export interface SyncClaim {
+  id: string;
+  turnId: string;
+  claimText: string;
+  checkable: boolean;
+  kind: string | null;
+  verdict: string | null;
+  reason: string | null;
+  sources: { title: string; url: string }[];
+  relevance: number | null;
+  duplicateOf: string | null;
+  status: string;
+  challenged: boolean;
+}
+
+export interface SyncJob {
+  id: string;
+  turnId: string | null;
+  type: string;
+  status: string;
+  error: string | null;
 }
 
 export interface SyncSnapshot {
@@ -31,10 +55,11 @@ export interface SyncSnapshot {
     turnDeadlineAt: number | null;
   };
   members: { role: string; username: string; ready: boolean }[];
-  me: { role: string; ready: boolean; username: string };
+  me: { role: string; ready: boolean; username: string; challengesLeft: number };
   firstTurn: { turnNumber: number; round: number; phase: string; side: string } | null;
   turns: SyncTurn[];
-  claims: unknown[];
+  claims: SyncClaim[];
+  jobs: SyncJob[];
   scores: unknown[];
 }
 

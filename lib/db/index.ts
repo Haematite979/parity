@@ -17,6 +17,11 @@ export interface AppEnv {
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
   LLM_PROVIDER?: string;
+  LLM_API_BASE?: string;
+  LLM_API_KEY?: string;
+  LLM_MODEL?: string;
+  SEARCH_PROVIDER?: string;
+  SEARCH_API_KEY?: string;
   DEV_TOOLS?: string;
 }
 

@@ -126,8 +126,8 @@ npm run deploy:cf
 | 0 | WebSocket / Durable Object spike | ✅ shipped |
 | 1 | Auth, rooms, lobby, coin toss | ✅ shipped |
 | 2 | Live turns, timers, forfeits, realtime UI | ✅ shipped |
-| 3 | Fact-checking pipeline, verdict badges, challenges | 🔜 next |
-| 4 | AI judge, live + final scoring | 🔜 |
+| 3 | Fact-checking pipeline, verdict badges, challenges | ✅ shipped |
+| 4 | AI judge, live + final scoring | 🔜 next |
 | 5 | Results screen, reports, rate-limit hardening, deploy | 🔜 |
 
 Design decisions and per-stage findings live in [`docs/`](docs).
