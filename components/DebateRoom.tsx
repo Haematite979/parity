@@ -67,7 +67,7 @@ function TimerBar({ deadline, totalSeconds }: { deadline: number; totalSeconds: 
 
 function ScorePills({ snap }: { snap: SyncSnapshot }) {
   return (
-    <div className="flex items-center gap-2 text-xs">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       {(["for", "against"] as const).map((side) => {
         const seat = snap.members.find((m) => m.role === side);
         const finalRow = snap.scores.find((s) => s.kind === "final" && s.side === side);
