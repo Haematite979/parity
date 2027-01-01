@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* War Room is a dark-first app: hard-code the dark palette (no OS-dependent
+   switching), and keep body styles in @layer base so Tailwind utilities on
+   elements always win over base styles. */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background: #020617; /* slate-950 */
+    color: #f1f5f9; /* slate-100 */
+    font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  }
+}

@@ -1,0 +1,198 @@
+/*
+ * Parity — Concept 3 (01-split-center) State Motion System
+ * Pure CSS GPU-composited transforms on the 4 master <rect> nodes.
+ * Override any --parity-* custom property on a parent container or className.
+ */
+
+.parity-mark {
+  --parity-color-idle: currentColor;
+  --parity-color-checking: #64748b;
+  --parity-color-verified: #0f766e;
+  --parity-color-unverified: #b45309;
+  --parity-color-contradicted: #c24136;
+  --parity-duration: 320ms;
+  --parity-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  overflow: visible;
+  color: var(--parity-color-idle);
+  transition: color 240ms var(--parity-ease);
+}
+
+/* Dark-surface contrast tuning (respects explicit light theme overrides) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) .parity-mark {
+    --parity-color-checking: #94a3b8;
+    --parity-color-verified: #2dd4bf;
+    --parity-color-unverified: #f59e0b;
+    --parity-color-contradicted: #f07167;
+  }
+}
+
+.dark .parity-mark,
+[data-theme="dark"] .parity-mark {
+  --parity-color-checking: #94a3b8;
+  --parity-color-verified: #2dd4bf;
+  --parity-color-unverified: #f59e0b;
+  --parity-color-contradicted: #f07167;
+}
+
+/* Base bar geometry & smooth mid-flight state transitions */
+.parity-mark__bar {
+  fill: currentColor;
+  transform-box: fill-box;
+  transition:
+    transform var(--parity-duration) var(--parity-ease),
+    opacity var(--parity-duration) var(--parity-ease);
+}
+
+.parity-mark__bar--top,
+.parity-mark__bar--bottom {
+  transform-origin: center center;
+}
+
+.parity-mark__bar--mid-left {
+  transform-origin: left center;
+}
+
+.parity-mark__bar--mid-right {
+  transform-origin: right center;
+}
+
+/* 1. IDLE — exact static master Split Center mark */
+.parity-mark[data-state="idle"] {
+  color: var(--parity-color-idle);
+}
+
+/* 2. CHECKING — calm opposing calibration drift */
+.parity-mark[data-state="checking"] {
+  color: var(--parity-color-checking);
+}
+
+.parity-mark[data-state="checking"] .parity-mark__bar {
+  will-change: transform, opacity;
+}
+
+.parity-mark[data-state="checking"] .parity-mark__bar--top,
+.parity-mark[data-state="checking"] .parity-mark__bar--bottom {
+  animation: parity-outer-breathe 1.35s ease-in-out infinite;
+}
+
+.parity-mark[data-state="checking"] .parity-mark__bar--mid-left,
+.parity-mark[data-state="checking"] .parity-mark__bar--mid-right {
+  animation: parity-split-scan 1.35s ease-in-out infinite;
+}
+
+/* 3. VERIFIED — split bars lock flush into one unbroken ≡ equivalence bar */
+.parity-mark[data-state="verified"] {
+  color: var(--parity-color-verified);
+  animation: parity-verified-settle 380ms var(--parity-ease) both;
+}
+
+.parity-mark[data-state="verified"] .parity-mark__bar--mid-left,
+.parity-mark[data-state="verified"] .parity-mark__bar--mid-right {
+  /* scaleX(1.45) expands each 7-unit segment to 10.15 units from outer edges,
+     overlapping cleanly at x=10.85..13.15 so rounded corners disappear completely. */
+  transform: scaleX(1.45);
+}
+
+/* 4. UNVERIFIED (Needs Context) — right segment dimmed & pulsing gently */
+.parity-mark[data-state="unverified"] {
+  color: var(--parity-color-unverified);
+}
+
+.parity-mark[data-state="unverified"] .parity-mark__bar--mid-right {
+  opacity: 0.36;
+  animation: parity-pending-pulse 2.2s ease-in-out infinite;
+}
+
+/* 5. CONTRADICTED — opposing vertical shear + widened break + one-shot settle */
+.parity-mark[data-state="contradicted"] {
+  color: var(--parity-color-contradicted);
+  animation: parity-contradicted-nudge 420ms var(--parity-ease) both;
+}
+
+.parity-mark[data-state="contradicted"] .parity-mark__bar--mid-left {
+  transform: translateY(-25%) scaleX(0.92);
+}
+
+.parity-mark[data-state="contradicted"] .parity-mark__bar--mid-right {
+  transform: translateY(25%) scaleX(0.92);
+}
+
+/* Force pure monochrome across all states when tone="monochrome" */
+.parity-mark[data-tone="monochrome"][data-state] {
+  color: var(--parity-color-idle);
+}
+
+/* Keyframes */
+@keyframes parity-outer-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+@keyframes parity-split-scan {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(1.24);
+  }
+}
+
+@keyframes parity-verified-settle {
+  0% {
+    transform: scale(0.95);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes parity-pending-pulse {
+  0%,
+  100% {
+    opacity: 0.34;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes parity-contradicted-nudge {
+  0% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-1.5px);
+  }
+  45% {
+    transform: translateX(1.25px);
+  }
+  70% {
+    transform: translateX(-0.6px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* Preserve distinct geometric states while honoring reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .parity-mark,
+  .parity-mark__bar {
+    transition: none;
+    animation: none !important;
+  }
+}

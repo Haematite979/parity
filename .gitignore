@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# next / opennext builds
+.next/
+.open-next/
+
+# wrangler local state
+.wrangler/
+
+# secrets — never commit
+.dev.vars
+.env*
+!.env.example
+
+# misc
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
