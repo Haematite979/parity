@@ -63,6 +63,12 @@ Set the non-secret provider vars in `wrangler.jsonc` → `"vars"`:
 npm run deploy:cf           # opennextjs-cloudflare build + wrangler deploy
 ```
 
+For Cloudflare Workers Builds (Git push deploys), keep the default commands:
+build `npm run build` and deploy `npx wrangler deploy`. `wrangler.jsonc` runs
+`npm run build:cf` inside `wrangler deploy`, so `.open-next/assets` exists
+before Wrangler uploads. Do not set the build command to `next build` only and
+run a bare `wrangler deploy` outside this config — Wrangler needs `.open-next`.
+
 The Durable Object migration (`v1`, RoomDO) is declared in `wrangler.jsonc` and
 applies automatically on first deploy.
 
