@@ -11,7 +11,7 @@
 
 ---
 
-<p align="center"><strong>Live:</strong> <a href="https://parity.abayomioluwasina40.workers.dev">https://parity.abayomioluwasina40.workers.dev</a></p>
+<p align="center"><strong>Live:</strong> <a href="https://parity.ao40.workers.dev">https://parity.abayomioluwasina40.workers.dev</a></p>
 
 ## What it is
 
