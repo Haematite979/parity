@@ -7,10 +7,10 @@ import AuthShell from "@/components/AuthShell";
 export const dynamic = "force-dynamic";
 
 const primaryButtonClass =
-  "flex h-12 items-center justify-center rounded-full bg-[#1ed760] px-6 text-base font-bold text-black transition-colors duration-100 hover:bg-[#3be477] active:bg-[#1abc54] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "flex h-11 items-center justify-center rounded-md bg-[var(--ink-strong)] px-6 text-[14px] font-medium text-[var(--ink-on-strong)] transition-colors duration-150 hover:opacity-90 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-primary)]";
 
 const secondaryButtonClass =
-  "flex h-12 items-center justify-center rounded-full border border-[#7c7c7c] px-6 text-base font-bold text-white transition-colors duration-100 hover:border-white active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "flex h-11 items-center justify-center rounded-md border border-[var(--border-control)] px-6 text-[14px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-primary)] hover:bg-[var(--bg-hover)] active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-primary)]";
 
 export default async function Home() {
   const session = await getSessionUserFromHeaders();
@@ -18,7 +18,7 @@ export default async function Home() {
 
   return (
     <AuthShell title="Live debate, fact‑checked.">
-      <p className="mt-5 text-center text-base leading-relaxed text-pretty text-[#b3b3b3]">
+      <p className="mt-5 text-center text-[15px] leading-relaxed text-pretty text-[var(--text-secondary)]">
         Two people argue live. Every claim is checked against the web — verified, needs
         context, or contradicted — with sources. Logic is scored, fallacies are named.
         Winner takes the room.
@@ -33,7 +33,7 @@ export default async function Home() {
         </Link>
       </div>
 
-      <p className="mt-8 text-center text-sm text-[#b3b3b3]">
+      <p className="mt-8 text-center font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
         Facts 50 · Logic 50 · Draws allowed
       </p>
     </AuthShell>

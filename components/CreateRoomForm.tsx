@@ -10,7 +10,7 @@ import {
 } from "@/components/ui";
 
 const sideButtonBase =
-  "flex h-12 items-center justify-center rounded-full border px-4 text-sm font-bold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "flex h-11 items-center justify-center rounded-md border px-4 font-mono text-[12px] font-medium uppercase tracking-[0.04em] transition-colors duration-150";
 
 export default function CreateRoomForm() {
   const router = useRouter();
@@ -50,6 +50,7 @@ export default function CreateRoomForm() {
         minLength={3}
         maxLength={200}
         placeholder="Debate topic — e.g. “Social media does more harm than good”"
+        aria-label="Debate topic"
         value={topic}
         onChange={(e) => setTopic(e.target.value)}
         className={inputClass}
@@ -61,8 +62,8 @@ export default function CreateRoomForm() {
           aria-pressed={side === "for"}
           className={`${sideButtonBase} ${
             side === "for"
-              ? "border-sky-400 bg-sky-500/15 text-sky-300"
-              : "border-[#7c7c7c] text-[#b3b3b3] hover:border-white hover:text-white"
+              ? "border-[var(--ink-strong)] bg-[var(--ink-strong)] text-[var(--ink-on-strong)]"
+              : "border-[var(--border-control)] text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
           }`}
         >
           I argue FOR
@@ -73,8 +74,8 @@ export default function CreateRoomForm() {
           aria-pressed={side === "against"}
           className={`${sideButtonBase} ${
             side === "against"
-              ? "border-rose-400 bg-rose-500/15 text-rose-300"
-              : "border-[#7c7c7c] text-[#b3b3b3] hover:border-white hover:text-white"
+              ? "border-[var(--ink-strong)] bg-[var(--ink-strong)] text-[var(--ink-on-strong)]"
+              : "border-[var(--border-control)] text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
           }`}
         >
           I argue AGAINST
@@ -86,7 +87,7 @@ export default function CreateRoomForm() {
           <select
             value={rounds}
             onChange={(e) => setRounds(Number(e.target.value))}
-            className={inputClass}
+            className={`${inputClass} font-mono`}
           >
             {[1, 2, 3, 4, 5].map((r) => (
               <option key={r} value={r}>
@@ -100,7 +101,7 @@ export default function CreateRoomForm() {
           <select
             value={turnSeconds}
             onChange={(e) => setTurnSeconds(Number(e.target.value))}
-            className={inputClass}
+            className={`${inputClass} font-mono`}
           >
             {[30, 60, 120, 180, 300].map((s) => (
               <option key={s} value={s}>
@@ -114,7 +115,7 @@ export default function CreateRoomForm() {
           <select
             value={charLimit}
             onChange={(e) => setCharLimit(Number(e.target.value))}
-            className={inputClass}
+            className={`${inputClass} font-mono`}
           >
             {[200, 500, 1000, 2000].map((c) => (
               <option key={c} value={c}>

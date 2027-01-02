@@ -11,34 +11,35 @@ interface RoomItem {
   createdAt: number;
 }
 
-const statusCls: Record<string, string> = {
-  lobby: "bg-[#282828] text-[#b3b3b3]",
-  active: "bg-[#1ed760]/15 text-[#1ed760]",
-  finished: "bg-indigo-500/20 text-indigo-300",
-  aborted: "bg-rose-500/20 text-rose-300",
+const statusState: Record<string, string> = {
+  lobby: "idle",
+  active: "verified",
+  finished: "unverified",
+  aborted: "contradicted",
 };
 
 export default function RoomList({ rooms }: { rooms: RoomItem[] }) {
   if (rooms.length === 0) {
-    return <p className="text-sm text-[#b3b3b3]">No debates yet. Create one above.</p>;
+    return <p className="text-sm text-[var(--text-secondary)]">No debates yet. Create one above.</p>;
   }
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
       {rooms.map((r) => (
         <li key={r.code}>
           <Link
             href={`/room/${r.code}`}
-            className="flex items-center justify-between gap-3 rounded-2xl bg-[#181818] px-4 py-3 transition-colors duration-100 hover:bg-[#282828] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="flex items-center justify-between gap-3 px-2 py-3 transition-colors duration-150 hover:bg-[var(--bg-hover)]"
           >
             <div className="min-w-0">
-              <p className="truncate font-bold text-white">{r.topic}</p>
-              <p className="text-xs text-[#b3b3b3]">
+              <p className="truncate text-[15px] font-medium text-[var(--text-primary)]">{r.topic}</p>
+              <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
                 {r.code} · {r.rounds} round{r.rounds > 1 ? "s" : ""} ·{" "}
                 {r.role === "spectator" ? "spectator" : `arguing ${r.role.toUpperCase()}`}
               </p>
             </div>
             <span
-              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${statusCls[r.status] ?? statusCls.lobby}`}
+              className="status-pill shrink-0"
+              data-state={statusState[r.status] ?? "idle"}
             >
               {r.status}
             </span>

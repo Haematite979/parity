@@ -20,7 +20,7 @@ interface RoomInfo {
 }
 
 const seatBase =
-  "flex h-12 items-center justify-center rounded-full border px-4 text-sm font-bold transition-colors duration-100 disabled:cursor-not-allowed";
+  "flex h-11 items-center justify-center rounded-md border px-4 font-mono text-[12px] font-medium uppercase tracking-[0.04em] transition-colors duration-150 disabled:cursor-not-allowed";
 
 export default function JoinByCode() {
   const router = useRouter();
@@ -74,13 +74,15 @@ export default function JoinByCode() {
   const seatCls = (taken: boolean) =>
     `${seatBase} ${
       taken
-        ? "border-[#282828] bg-[#121212] text-[#7c7c7c]"
-        : "border-[#7c7c7c] text-white hover:border-white"
+        ? "border-[var(--border-hairline)] bg-transparent text-[var(--text-muted)]"
+        : "border-[var(--border-control)] text-[var(--text-primary)] hover:border-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
     }`;
 
   return (
     <div className={cardClass}>
-      <h2 className="mb-3 text-lg font-bold">Join by code</h2>
+      <h2 className="mb-3 text-sm font-semibold leading-[1.4] tracking-[-0.01em]">
+        Join by code
+      </h2>
       <form onSubmit={lookup} className="flex gap-2">
         <input
           value={code}
@@ -88,7 +90,7 @@ export default function JoinByCode() {
           maxLength={6}
           placeholder="ABC123"
           aria-label="Room code"
-          className={`${inputClass} flex-1 font-mono text-lg tracking-widest`}
+          className={`${inputClass} flex-1 font-mono text-base uppercase tracking-widest`}
         />
         <button type="submit" className={`${secondaryButtonClass} shrink-0`}>
           Find
@@ -100,13 +102,13 @@ export default function JoinByCode() {
         </p>
       )}
       {info && (
-        <div className="mt-4 space-y-3">
-          <p className="text-sm text-white">{info.topic}</p>
+        <div className="mt-4 space-y-3 border-t border-[var(--border-hairline)] pt-4">
+          <p className="text-[15px] text-[var(--text-primary)]">{info.topic}</p>
           {info.status !== "lobby" ? (
             <button
               onClick={() => join("spectator")}
               disabled={busy}
-              className={primaryButtonClass}
+              className={`${primaryButtonClass} w-full`}
             >
               Debate in progress — join as spectator
             </button>
@@ -115,16 +117,16 @@ export default function JoinByCode() {
               <button
                 onClick={() => join("for")}
                 disabled={busy || !!info.seats.for}
-                className={`${seatCls(!!info.seats.for)} ${!info.seats.for ? "hover:border-sky-400 hover:text-sky-300" : ""}`}
+                className={seatCls(!!info.seats.for)}
               >
-                {info.seats.for ? `FOR: ${info.seats.for}` : "Argue FOR"}
+                {info.seats.for ? `FOR: @${info.seats.for}` : "Argue FOR"}
               </button>
               <button
                 onClick={() => join("against")}
                 disabled={busy || !!info.seats.against}
-                className={`${seatCls(!!info.seats.against)} ${!info.seats.against ? "hover:border-rose-400 hover:text-rose-300" : ""}`}
+                className={seatCls(!!info.seats.against)}
               >
-                {info.seats.against ? `AGAINST: ${info.seats.against}` : "Argue AGAINST"}
+                {info.seats.against ? `AGAINST: @${info.seats.against}` : "Argue AGAINST"}
               </button>
               <button
                 onClick={() => join("spectator")}

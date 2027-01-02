@@ -50,7 +50,7 @@ export const ParityMark = React.forwardRef<SVGSVGElement, ParityMarkProps>(
       state = "idle",
       size = 24,
       cornerRadius = 0.5,
-      tone = "semantic",
+      tone = "monochrome",
       label,
       decorative = false,
       className,

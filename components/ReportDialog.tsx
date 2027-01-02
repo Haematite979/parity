@@ -46,26 +46,30 @@ export default function ReportDialog({ code, turnId }: { code: string; turnId?: 
       <button
         onClick={() => setOpen((o) => !o)}
         title="Report this debate"
-        className="inline-flex h-10 shrink-0 items-center rounded-full border border-[#7c7c7c] px-4 text-xs font-bold text-[#b3b3b3] transition-colors duration-100 hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-control)] px-4 text-[14px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
         aria-expanded={open}
       >
-        ⚑ Report
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M2 11V1M2 1h7l-1.5 2.5L9 6H2" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+        Report
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-72 rounded-2xl bg-[#282828] p-3 shadow-xl">
+        <div className="absolute right-0 z-20 mt-2 w-72 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-3">
           {done ? (
-            <p className="flex items-center gap-2 p-2 text-sm text-[#1ed760]">
+            <p className="flex items-center gap-2 p-2 text-sm text-[var(--text-primary)]">
               <ParityMark size={14} state="verified" decorative /> Report received. Thank you.
             </p>
           ) : (
             <>
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-[#b3b3b3]">
+              <p className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)]">
                 Report {turnId ? "this turn" : "this debate"}
               </p>
               <select
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full rounded-[4px] bg-[#121212] px-3 py-2 text-sm text-white shadow-[inset_0_0_0_1px_#7c7c7c] outline-none focus:shadow-[inset_0_0_0_2px_#ffffff]"
+                aria-label="Report reason"
+                className="w-full rounded-md border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)]"
               >
                 <option value="">Select a reason…</option>
                 {REASONS.map((r) => (
@@ -79,20 +83,21 @@ export default function ReportDialog({ code, turnId }: { code: string; turnId?: 
                 onChange={(e) => setDetails(e.target.value.slice(0, 1000))}
                 rows={2}
                 placeholder="Optional details"
-                className="mt-2 w-full resize-none rounded-[4px] bg-[#121212] px-3 py-2 text-sm text-white shadow-[inset_0_0_0_1px_#7c7c7c] outline-none placeholder:text-[#b3b3b3] focus:shadow-[inset_0_0_0_2px_#ffffff]"
+                aria-label="Report details"
+                className="mt-2 w-full resize-none rounded-md border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--text-primary)]"
               />
-              {error && <p className="mt-1.5 text-xs text-[#f15e6c]">{error}</p>}
+              {error && <p className="mt-1.5 text-xs text-[var(--text-primary)] underline decoration-2 underline-offset-2">{error}</p>}
               <div className="mt-2 flex justify-end gap-2">
                 <button
                   onClick={() => setOpen(false)}
-                  className="rounded-full px-3 py-1.5 text-xs font-bold text-[#b3b3b3] hover:text-white"
+                  className="h-9 rounded-md px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={submit}
                   disabled={!reason || busy}
-                  className="rounded-full bg-rose-500 px-4 py-1.5 text-xs font-bold text-white hover:bg-rose-400 disabled:opacity-40"
+                  className="h-9 rounded-md bg-[var(--ink-strong)] px-4 text-[13px] font-medium text-[var(--ink-on-strong)] hover:opacity-90 disabled:opacity-40"
                 >
                   {busy ? "Sending…" : "Submit report"}
                 </button>

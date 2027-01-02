@@ -21,8 +21,8 @@ export interface ClaimView {
 interface Visual {
   mark: ParityState;
   label: string;
-  chip: string;
-  markColor?: string;
+  /** data-state value for the monochrome .status-pill styles */
+  pill: "idle" | "checking" | "verified" | "unverified" | "contradicted";
 }
 
 // Presentation-only: hide mock-provider claim markers in submitted text.
@@ -30,13 +30,13 @@ export function displayContent(text: string): string {
   return text.replace(/\[\[(claim|opinion|prediction):([^\]]+)\]\]/gi, (_m, _k, inner) => inner).replace(/\[\[fallacy:[^\]]*\]\]/gi, "");
 }
 
-// verdict -> ParityMark state mapping (semantic colors come from the mark's CSS)
+// Status encoding is shape-driven (see .status-pill in globals.css), not color.
 function visualFor(claim: ClaimView): Visual {
   if (claim.status === "checking" || claim.status === "pending") {
-    return { mark: "checking", label: "Checking…", chip: "border-[#7c7c7c] text-white bg-[#282828]" };
+    return { mark: "checking", label: "Checking…", pill: "checking" };
   }
   if (claim.status === "failed") {
-    return { mark: "idle", label: "Check failed", chip: "border-[#282828] text-[#7c7c7c] bg-[#181818]" };
+    return { mark: "idle", label: "Check timed out", pill: "unverified" };
   }
   if (!claim.checkable) {
     const label =
@@ -47,23 +47,19 @@ function visualFor(claim: ClaimView): Visual {
           : claim.kind === "quote"
             ? "Quote"
             : "Not checkable";
-    return {
-      mark: "idle",
-      label,
-      chip: "border-dashed border-[#7c7c7c] text-[#b3b3b3] bg-transparent",
-    };
+    return { mark: "idle", label, pill: "unverified" };
   }
   switch (claim.verdict) {
     case "true":
-      return { mark: "verified", label: "Verified", chip: "border-teal-600/60 text-teal-300 bg-teal-500/5" };
+      return { mark: "verified", label: "Verified", pill: "verified" };
     case "false":
-      return { mark: "contradicted", label: "Contradicted", chip: "border-red-500/50 text-red-300 bg-red-500/5" };
+      return { mark: "contradicted", label: "Contradicted", pill: "contradicted" };
     case "misleading":
-      return { mark: "unverified", label: "Misleading", chip: "border-amber-500/50 text-amber-300 bg-amber-500/5" };
+      return { mark: "unverified", label: "Misleading", pill: "unverified" };
     case "unverifiable":
-      return { mark: "unverified", label: "Unverifiable", chip: "border-[#7c7c7c] text-[#b3b3b3] bg-transparent" };
+      return { mark: "unverified", label: "Needs context", pill: "unverified" };
     default:
-      return { mark: "idle", label: "Pending", chip: "border-[#282828] text-[#7c7c7c]" };
+      return { mark: "idle", label: "Pending", pill: "idle" };
   }
 }
 
@@ -81,24 +77,27 @@ export default function VerdictBadge({
   const hasDetail = !!claim.reason || claim.sources.length > 0 || claim.challenged;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           onClick={() => hasDetail && setOpen((o) => !o)}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${v.chip} ${
-            hasDetail ? "cursor-pointer hover:brightness-125" : "cursor-default"
+          className={`status-pill min-h-6 transition-colors duration-150 ${
+            hasDetail ? "cursor-pointer hover:bg-[var(--bg-hover)]" : "cursor-default"
           }`}
+          data-state={v.pill}
           aria-expanded={open}
+          disabled={!hasDetail}
+          title={hasDetail ? (open ? "Hide claim details" : "Show claim details") : undefined}
         >
           <ParityMark size={13} state={v.mark} decorative />
           {v.label}
-          {claim.challenged && <span className="text-[10px] font-normal opacity-70">(re-checked)</span>}
-          {claim.duplicateOf && <span className="text-[10px] font-normal opacity-70">· repeat</span>}
+          {claim.challenged && <span className="normal-case opacity-70">(re-checked)</span>}
+          {claim.duplicateOf && <span className="normal-case opacity-70">· repeat</span>}
         </button>
         {canChallenge && claim.status === "done" && claim.checkable && !claim.challenged && (
           <button
             onClick={() => onChallenge(claim.id)}
-            className="rounded-full border border-[#7c7c7c] px-2.5 py-1 text-[10px] font-bold text-[#b3b3b3] transition-colors hover:border-white hover:text-white"
+            className="h-6 rounded-md border border-[var(--border-control)] px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
             title="Request a fresh re-check of this verdict (1 per player per debate)"
           >
             Challenge
@@ -107,17 +106,17 @@ export default function VerdictBadge({
       </div>
 
       {open && hasDetail && (
-        <div className="ml-3 rounded-xl bg-[#121212] p-2.5 text-xs text-white">
+        <div className="max-w-[65ch] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-3 text-[13px] text-[var(--text-primary)]">
           {claim.reason && <p className="leading-relaxed">{claim.reason}</p>}
           {claim.sources.length > 0 && (
-            <ul className="mt-1.5 space-y-1">
+            <ul className="mt-2 space-y-1">
               {claim.sources.map((s, i) => (
                 <li key={i}>
                   <a
                     href={s.url}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="text-[#1ed760] hover:underline break-all"
+                    className="break-all text-[var(--text-primary)] underline decoration-1 underline-offset-2 hover:decoration-2"
                   >
                     {s.title || s.url}
                   </a>
@@ -126,13 +125,15 @@ export default function VerdictBadge({
             </ul>
           )}
           {claim.relevance != null && (
-            <p className="mt-1.5 text-[10px] text-[#7c7c7c]">
-              relevance weight {(claim.relevance * 100).toFixed(0)}%
+            <p className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">
+              Relevance weight {(claim.relevance * 100).toFixed(0)}%
             </p>
           )}
         </div>
       )}
-      <p className="ml-3 text-xs text-[#b3b3b3]">“{displayContent(claim.claimText)}”</p>
+      <p className="max-w-[65ch] border-l border-[var(--border-hairline)] pl-2 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+        “{displayContent(claim.claimText)}”
+      </p>
     </div>
   );
 }

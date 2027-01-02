@@ -5,25 +5,25 @@ import Link from "next/link";
 import ParityMark from "./ParityMark";
 import { useRoomSync, type SyncSnapshot, type SyncScoreRow } from "./use-room-sync";
 import { displayContent } from "./VerdictBadge";
+import { primaryButtonClass, secondaryButtonClass } from "./ui";
 
-const sideMeta = {
-  for: { label: "FOR", accent: "text-sky-300", bar: "bg-sky-500", chip: "border-sky-500/40 bg-sky-500/10 text-sky-300" },
-  against: { label: "AGAINST", accent: "text-rose-300", bar: "bg-rose-500", chip: "border-rose-500/40 bg-rose-500/10 text-rose-300" },
-} as const;
+const sideLabel: Record<string, string> = { for: "FOR", against: "AGAINST" };
 
 const phaseLabel: Record<string, string> = { opening: "Opening", rebuttal: "Rebuttal", closing: "Closing" };
 
-function Bar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
+function Bar({ label, value, max }: { label: string; value: number; max: number }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-24 shrink-0 text-xs text-[#b3b3b3]">{label}</span>
-      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#282828]">
+    <div className="flex items-center gap-3">
+      <span className="w-24 shrink-0 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-secondary)]">
+        {label}
+      </span>
+      <div className="h-1.5 flex-1 overflow-hidden bg-[var(--bg-hover)]">
         <div
-          className={`h-full rounded-full transition-[width] duration-1000 ease-out ${color}`}
+          className="h-full bg-[var(--ink-strong)] transition-[width] duration-500 ease-out"
           style={{ width: `${Math.min(100, (value / max) * 100)}%` }}
         />
       </div>
-      <span className="w-10 shrink-0 text-right font-mono text-xs text-white">
+      <span className="w-10 shrink-0 text-right font-mono text-[12px] tabular-nums text-[var(--text-primary)]">
         {value.toFixed(1)}
       </span>
     </div>
@@ -43,8 +43,8 @@ function SideResult({
   rounds: SyncScoreRow[];
   isWinner: boolean;
 }) {
-  const meta = sideMeta[side];
   const judgeNotes = rounds
+    .slice()
     .sort((a, b) => (a.round ?? 0) - (b.round ?? 0))
     .map((r) => {
       let notes = "";
@@ -59,40 +59,47 @@ function SideResult({
 
   return (
     <div
-      className={`rounded-2xl border p-4 sm:p-5 ${
-        isWinner ? "border-[#1ed760]/60 bg-[#181818]" : "border-[#282828] bg-[#181818]"
+      className={`rounded-lg border bg-[var(--bg-raised)] p-4 sm:p-5 ${
+        isWinner ? "border-[var(--ink-strong)]" : "border-[var(--border-hairline)]"
       }`}
     >
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${meta.chip}`}>
-            {meta.label}
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="status-pill" data-state={isWinner ? "verified" : "idle"}>
+            {sideLabel[side]}
           </span>
-          <span className="ml-2 text-sm text-[#b3b3b3]">@{username}</span>
+          <span className="text-[13px] text-[var(--text-secondary)]">@{username}</span>
+          {isWinner && (
+            <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
+              Winner
+            </span>
+          )}
         </div>
         <div className="text-right">
-          <p className="font-mono text-3xl font-extrabold text-white">{(final.total ?? 0).toFixed(1)}</p>
-          <p className="text-[10px] uppercase tracking-wide text-[#7c7c7c]">
-            / 100 {isWinner && <span className="text-[#1ed760]">· winner</span>}
+          <p className="font-mono text-3xl font-semibold tabular-nums leading-none text-[var(--text-primary)]">
+            {(final.total ?? 0).toFixed(1)}
+          </p>
+          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
+            / 100
           </p>
         </div>
       </div>
-      <div className="space-y-2">
-        <Bar label={`Facts`} value={final.facts ?? 0} max={50} color={meta.bar} />
-        <Bar label="Structure" value={final.logicStructure ?? 0} max={20} color={meta.bar} />
-        <Bar label="Rebuttal" value={final.logicRebuttal ?? 0} max={20} color={meta.bar} />
-        <Bar label="Fallacies" value={final.logicFallacies ?? 0} max={10} color={meta.bar} />
+      <div className="space-y-2.5">
+        <Bar label="Facts" value={final.facts ?? 0} max={50} />
+        <Bar label="Structure" value={final.logicStructure ?? 0} max={20} />
+        <Bar label="Rebuttal" value={final.logicRebuttal ?? 0} max={20} />
+        <Bar label="Fallacies" value={final.logicFallacies ?? 0} max={10} />
       </div>
       {judgeNotes.length > 0 && (
-        <div className="mt-4 space-y-1.5 border-t border-[#282828] pt-3">
+        <div className="mt-4 space-y-1.5 border-t border-[var(--border-hairline)] pt-3">
           {judgeNotes.map((n) => (
-            <p key={n.round} className="text-xs leading-relaxed text-[#b3b3b3]">
-              <span className="font-semibold text-white">Round {n.round} judge:</span> {n.notes}
+            <p key={n.round} className="text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+              <span className="font-medium text-[var(--text-primary)]">Round {n.round} judge:</span> {n.notes}
             </p>
           ))}
         </div>
       )}
-      <p className="mt-3 text-[11px] text-[#7c7c7c]">
+      <p className="mt-3 font-mono text-[11px] leading-[1.4] text-[var(--text-muted)]">
         Facts computed from fact-check verdicts · logic averaged over {rounds.length} judged
         round{rounds.length === 1 ? "" : "s"}
       </p>
@@ -125,10 +132,18 @@ export default function ResultsScreen({ code }: { code: string }) {
   );
 
   if (error && !snap) {
-    return <p className="py-16 text-center text-[#f15e6c]">{error}</p>;
+    return <p className="py-16 text-center text-[var(--text-primary)] underline decoration-2 underline-offset-2">{error}</p>;
   }
   if (!snap) {
-    return <p className="py-16 text-center text-[#b3b3b3]">Loading results…</p>;
+    return (
+      <div className="space-y-4 py-10" aria-busy="true">
+        <div className="h-28 w-full border border-[var(--border-hairline)] bg-[var(--bg-raised)]" />
+        <div className="h-40 w-full border border-[var(--border-hairline)] bg-[var(--bg-raised)]" />
+        <p className="font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
+          Loading results…
+        </p>
+      </div>
+    );
   }
 
   const { room, members, me, turns, claims } = snap;
@@ -143,7 +158,7 @@ export default function ResultsScreen({ code }: { code: string }) {
     const url = `${location.origin}/room/${room.code}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Parity", url });
+        await navigator.share({ title: "parity", url });
         return;
       } catch {
         /* fall back to clipboard */
@@ -171,28 +186,31 @@ export default function ResultsScreen({ code }: { code: string }) {
   }
 
   return (
-    <div className="space-y-5">
-      {/* winner banner */}
-      <div className="rounded-2xl border border-[#1ed760]/40 bg-[#1ed760]/5 p-6 text-center">
+    <div className="space-y-6">
+      {/* result header — neutral, no partisan banner */}
+      <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-6 text-center">
         <ParityMark
-          size={34}
-          state={winner ? "verified" : "idle"}
-          style={{ color: winner ? "#1ed760" : "#7c7c7c", margin: "0 auto 10px" }}
+          size={24}
+          state="idle"
+          decorative
+          style={{ color: "var(--text-secondary)", margin: "0 auto 10px" }}
         />
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#1ed760]">Final result</p>
-        <p className="mt-2 text-4xl font-extrabold tracking-[-0.03em]">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)]">
+          Final result
+        </p>
+        <p className="mt-2 text-3xl font-semibold tracking-[-0.03em]">
           {winner
-            ? `${sideMeta[winner as "for" | "against"].label} wins`
+            ? `${sideLabel[winner as "for" | "against"]} wins`
             : finalFor && finalAgainst
               ? "Draw"
               : "Tallying…"}
         </p>
         {finalFor && finalAgainst && (
-          <p className="mt-1 font-mono text-lg text-white">
+          <p className="mt-1 font-mono text-lg tabular-nums text-[var(--text-primary)]">
             {finalFor.total?.toFixed(1)} – {finalAgainst.total?.toFixed(1)}
           </p>
         )}
-        <p className="mt-1 text-sm text-[#b3b3b3]">{room.topic}</p>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{room.topic}</p>
       </div>
 
       {/* score breakdown */}
@@ -200,51 +218,64 @@ export default function ResultsScreen({ code }: { code: string }) {
         <SideResult
           side="for"
           username={usernameOf("for")}
-          final={finalFor ?? { total: null, facts: null, logicStructure: null, logicRebuttal: null, logicFallacies: null, breakdownJson: null } as SyncScoreRow}
+          final={finalFor ?? ({ total: null, facts: null, logicStructure: null, logicRebuttal: null, logicFallacies: null, breakdownJson: null } as SyncScoreRow)}
           rounds={roundRows.filter((r) => r.side === "for")}
           isWinner={winner === "for"}
         />
         <SideResult
           side="against"
           username={usernameOf("against")}
-          final={finalAgainst ?? { total: null, facts: null, logicStructure: null, logicRebuttal: null, logicFallacies: null, breakdownJson: null } as SyncScoreRow}
+          final={finalAgainst ?? ({ total: null, facts: null, logicStructure: null, logicRebuttal: null, logicFallacies: null, breakdownJson: null } as SyncScoreRow)}
           rounds={roundRows.filter((r) => r.side === "against")}
           isWinner={winner === "against"}
         />
       </div>
 
       {/* verdict stats */}
-      <div className="rounded-2xl bg-[#181818] p-4">
-        <p className="mb-2 text-sm font-bold text-white">Fact-check summary</p>
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full border border-teal-600/50 px-2.5 py-1 text-teal-300">
-            {stats.verified} verified
+      <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-4 sm:p-5">
+        <p className="mb-3 text-sm font-semibold leading-[1.4] tracking-[-0.01em]">
+          Fact-check summary
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <span className="status-pill" data-state="verified">
+            {stats.verified} Verified
           </span>
-          <span className="rounded-full border border-red-500/50 px-2.5 py-1 text-red-300">
-            {stats.contradicted} contradicted
+          <span className="status-pill" data-state="contradicted">
+            {stats.contradicted} Contradicted
           </span>
-          <span className="rounded-full border border-amber-500/50 px-2.5 py-1 text-amber-300">
-            {stats.misleading} misleading
+          <span className="status-pill" data-state="unverified">
+            {stats.misleading} Misleading
           </span>
-          <span className="rounded-full border border-[#7c7c7c] px-2.5 py-1 text-[#b3b3b3]">
-            {stats.unverifiable} unverifiable
+          <span className="status-pill" data-state="unverified">
+            {stats.unverifiable} Needs context
           </span>
-          <span className="rounded-full border border-dashed border-[#7c7c7c] px-2.5 py-1 text-[#b3b3b3]">
-            {stats.unchecked} opinions/predictions
+          <span className="status-pill" data-state="idle">
+            {stats.unchecked} Opinions / predictions
           </span>
         </div>
         {allFallacies.length > 0 && (
-          <div className="mt-3 border-t border-[#282828] pt-3">
-            <p className="mb-1.5 text-sm font-bold text-white">
-              Fallacies called out ({allFallacies.length})
+          <div className="mt-4 border-t border-[var(--border-hairline)] pt-4">
+            <p className="mb-2 text-sm font-semibold leading-[1.4] tracking-[-0.01em]">
+              Logic flags ({allFallacies.length})
             </p>
-            <ul className="space-y-1">
+            <ul className="space-y-2">
               {allFallacies.map((f, i) => (
-                <li key={i} className="text-xs text-[#b3b3b3]">
-                  <span className={`font-semibold ${f.severity === "major" ? "text-rose-300" : "text-amber-300"}`}>
-                    {f.name} ({f.severity}, {sideMeta[f.side as "for" | "against"]?.label})
-                  </span>
-                  {f.explanation && ` — ${f.explanation}`}
+                <li
+                  key={i}
+                  className={`pl-3 ${
+                    f.severity === "major"
+                      ? "border-l-2 border-[var(--text-primary)]"
+                      : "border-l border-[var(--border-control)]"
+                  }`}
+                >
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                    {f.name} ({f.severity}, {sideLabel[f.side as "for" | "against"]})
+                  </p>
+                  {f.explanation && (
+                    <p className="mt-0.5 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                      {f.explanation}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
@@ -253,74 +284,65 @@ export default function ResultsScreen({ code }: { code: string }) {
       </div>
 
       {/* transcript */}
-      <div className="rounded-2xl bg-[#181818] p-4">
-        <p className="mb-3 text-sm font-bold text-white">Full transcript</p>
-        <ol className="space-y-3">
+      <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-4 sm:p-5">
+        <p className="mb-2 text-sm font-semibold leading-[1.4] tracking-[-0.01em]">
+          Full transcript
+        </p>
+        <ol>
           {turns.map((t) => (
-            <li key={t.id} className="rounded-xl bg-[#121212] p-3">
-              <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-                <span className={`font-bold ${t.side === "for" ? "text-sky-300" : "text-rose-300"}`}>
-                  {sideMeta[t.side as "for" | "against"].label}
+            <li key={t.id} className="border-b border-[var(--border-hairline)] py-4 last:border-b-0 last:pb-0">
+              <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                  {sideLabel[t.side as "for" | "against"]}
                 </span>
-                {t.username && <span className="text-[#b3b3b3]">@{t.username}</span>}
-                <span className="text-[#b3b3b3]">
-                  R{t.round} · {phaseLabel[t.phase] ?? t.phase}
+                {t.username && <span className="text-[13px] text-[var(--text-secondary)]">@{t.username}</span>}
+                <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
+                  Turn {String(t.turnNumber).padStart(2, "0")} · R{t.round} · {phaseLabel[t.phase] ?? t.phase}
                 </span>
                 {t.timedOut && (
-                  <span className="rounded-full bg-rose-500/20 px-2 py-0.5 font-semibold text-rose-300">
-                    timed out
+                  <span className="status-pill" data-state="unverified">
+                    Timed out
                   </span>
                 )}
               </div>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-white">
+              <p className="max-w-[65ch] whitespace-pre-wrap text-[15px] leading-[1.6] text-[var(--text-primary)]">
                 {t.timedOut ? "No response submitted before the deadline." : displayContent(t.content ?? "")}
               </p>
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-[11px] text-[#7c7c7c]">
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
           {claims.length} claim{claims.length === 1 ? "" : "s"} fact-checked with sources in the live transcript.
         </p>
       </div>
 
       {/* actions */}
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button
-          onClick={share}
-          className="inline-flex h-12 flex-1 items-center justify-center rounded-full border border-[#7c7c7c] px-6 text-base font-bold text-white transition-colors duration-100 enabled:hover:border-white enabled:active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
+        <button onClick={share} className={`${secondaryButtonClass} flex-1`}>
           {copied ? "Link copied!" : "Share result"}
         </button>
         {me.role !== "spectator" && (
-          <button
-            onClick={rematch}
-            disabled={rematchBusy}
-            className="inline-flex h-12 flex-1 items-center justify-center rounded-full bg-[#1ed760] px-6 text-base font-bold text-black transition-colors duration-100 enabled:hover:bg-[#3be477] enabled:active:bg-[#1abc54] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
+          <button onClick={rematch} disabled={rematchBusy} className={`${primaryButtonClass} flex-1`}>
             {rematchBusy ? "Creating…" : "Rematch"}
           </button>
         )}
-        <Link
-          href="/dashboard"
-          className="inline-flex h-12 flex-1 items-center justify-center rounded-full border border-[#7c7c7c] px-6 text-base font-bold text-white transition-colors duration-100 hover:border-white active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
+        <Link href="/dashboard" className={`${secondaryButtonClass} flex-1`}>
           Dashboard
         </Link>
       </div>
       {rematchCode && (
-        <div className="rounded-2xl border border-[#1ed760]/40 bg-[#1ed760]/5 p-4 text-center">
-          <p className="text-sm text-white">Rematch lobby is open — same topic, same sides, fresh coin toss.</p>
-          <Link
-            href={`/room/${rematchCode}`}
-            className="mt-3 inline-flex h-12 items-center justify-center rounded-full bg-[#1ed760] px-6 text-base font-bold text-black transition-colors duration-100 hover:bg-[#3be477] active:bg-[#1abc54] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
+        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-4 text-center">
+          <p className="text-sm text-[var(--text-secondary)]">
+            Rematch lobby is open — same topic, same sides, fresh coin toss.
+          </p>
+          <Link href={`/room/${rematchCode}`} className={`${primaryButtonClass} mt-3`}>
             Go to room {rematchCode}
           </Link>
         </div>
       )}
-      {notice && <p className="text-sm text-[#f15e6c]">{notice}</p>}
-      <p className="text-xs text-[#7c7c7c]">
-        Debated in room {room.code} · you participated as {me.role}.
+      {notice && <p className="text-sm text-[var(--text-primary)] underline decoration-2 underline-offset-2">{notice}</p>}
+      <p className="font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">
+        Debated in room {room.code} · you participated as {me.role}
       </p>
     </div>
   );

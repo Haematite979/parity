@@ -5,9 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthShell, { AuthField } from "@/components/AuthShell";
 import SocialAuthButtons from "@/components/SocialAuthButtons";
-
-const primaryButtonClass =
-  "flex h-12 w-full items-center justify-center rounded-full bg-[#1ed760] px-6 text-base font-bold text-black transition-colors duration-100 enabled:hover:bg-[#3be477] enabled:active:bg-[#1abc54] disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+import { errorClass, primaryButtonClass } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -38,7 +36,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthShell title="Log in to Parity">
+    <AuthShell title="Log in to parity">
       <form onSubmit={submit} className="mt-6 space-y-4">
         <AuthField
           id="email"
@@ -63,26 +61,26 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
         {error && (
-          <p role="alert" className="text-sm text-[#f15e6c]">
+          <p role="alert" className={errorClass}>
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy} className={primaryButtonClass}>
+        <button type="submit" disabled={busy} className={`${primaryButtonClass} w-full`}>
           {busy ? "Logging in…" : "Log in"}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-base text-[#b3b3b3]">or</p>
+      <p className="mt-4 text-center font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)]">or</p>
 
       <div className="mt-4">
         <SocialAuthButtons action="Log in" />
       </div>
 
-      <p className="mt-10 text-center text-base text-[#b3b3b3]">
+      <p className="mt-10 text-center text-[15px] text-[var(--text-secondary)]">
         Need an account?{" "}
         <Link
           href="/signup"
-          className="rounded-sm underline decoration-1 underline-offset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-[var(--text-primary)] underline decoration-1 underline-offset-2 hover:decoration-2"
         >
           Sign up
         </Link>
