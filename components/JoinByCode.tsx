@@ -79,10 +79,13 @@ export default function JoinByCode() {
     }`;
 
   return (
-    <div className={cardClass}>
-      <h2 className="mb-3 text-sm font-semibold leading-[1.4] tracking-[-0.01em]">
-        Join by code
-      </h2>
+    <div className={`${cardClass} h-full`}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)]">
+          Join by code
+        </h2>
+        <span className="font-mono text-[11px] text-[var(--text-muted)]">6 characters</span>
+      </div>
       <form onSubmit={lookup} className="flex gap-2">
         <input
           value={code}
